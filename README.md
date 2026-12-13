@@ -6,9 +6,12 @@ It's one portable EXE. It doesn't need an installer, an account, administrator r
 
 > Unofficial. Not affiliated with or endorsed by SteelSeries.
 
-| ANC | Transparency | Off | Offline |
-| :---: | :---: | :---: | :---: |
-| ![ANC on](docs/anc.png) | ![Transparency](docs/transparency.png) | ![Off](docs/off.png) | ![Headset offline](docs/offline.png) |
+<p align="center">
+  <img src="docs/anc.png" width="200" alt="ANC on: mint window reading Quiet">
+  <img src="docs/transparency.png" width="200" alt="Transparency: blue window reading Aware">
+  <img src="docs/off.png" width="200" alt="Off: pale grey window reading Off">
+  <img src="docs/offline.png" width="200" alt="Headset offline: graphite window reading Offline">
+</p>
 
 ## Features
 
@@ -18,7 +21,7 @@ It's one portable EXE. It doesn't need an installer, an account, administrator r
 - **Lives in the tray:** the icon changes with the mode, a left-click opens the window, and a right-click switches modes from a menu.
 - **Shows only what the base reports:** the window shows the mode read back from the base station, never just the button you clicked.
 
-<p align="center"><img src="docs/switching.png" width="300" alt="Switching from ANC to Transparency: a blue circle spreading across the mint window"></p>
+<p align="center"><img src="docs/switching.png" width="200" alt="Switching from ANC to Transparency: a blue circle spreading across the mint window"></p>
 
 ## Requirements
 
