@@ -99,3 +99,7 @@ Hardware check on 14 December 2026, with a `12E0` base and SteelSeries GG 125.0.
 | `Probe.cs`, `TestSwitch.cs` | Developer diagnostics, left out of the normal build |
 
 `TestSwitch.cs` changes the live noise control mode and then tries to put back the mode it started from. Don't run it during normal use.
+
+## Licence
+
+[MIT](LICENSE). SteelSeries and Arctis are trademarks of SteelSeries ApS. This project is not affiliated with or endorsed by SteelSeries.
