@@ -1,3 +1,6 @@
+// Read-only hardware check: prints the base station's current status.
+// Build from the repo root:
+//   & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /unsafe /out:obj\Probe.exe tools\Probe.cs Device.cs Protocol.cs
 using System;
 
 namespace NovaANC

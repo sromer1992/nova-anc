@@ -1,4 +1,6 @@
-// Separate, explicitly invoked hardware check. Not included in the app.
+// Live hardware check: switches the noise control mode, then restores the starting mode.
+// Don't run it during normal use. Build from the repo root, then run with --test-and-restore:
+//   & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /unsafe /out:obj\TestSwitch.exe tools\TestSwitch.cs Device.cs Protocol.cs
 using System;
 using System.Threading;
 
