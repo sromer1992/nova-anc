@@ -15,7 +15,7 @@ try {
     $common = @("/r:$fx\WPF\PresentationCore.dll", "/r:$fx\WPF\PresentationFramework.dll",
         "/r:$fx\WPF\WindowsBase.dll", '/r:System.Xaml.dll', '/r:System.Windows.Forms.dll',
         '/resource:Window.xaml,Window.xaml', '/win32manifest:NovaANC.manifest', '/win32icon:obj\Nova.ico',
-        'Device.cs', 'Protocol.cs', 'Icons.cs', 'Panel.cs', 'Program.cs')
+        'Device.cs', 'Protocol.cs', 'Icons.cs', 'Panel.cs', 'Preferences.cs', 'Program.cs')
     if ($Test) {
         Invoke-NovaBuild /target:exe /out:obj\Tests.exe /main:NovaANC.Tests @common Tests.cs
         & .\obj\Tests.exe

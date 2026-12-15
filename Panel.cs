@@ -32,8 +32,10 @@ namespace NovaANC
         internal readonly string Caption, Word, Detail, Footer;
         internal readonly LinkState Link;
         internal readonly bool Warning;
+        internal readonly int? Headset, Spare;
 
-        private Reading(Mode mode, string caption, string word, string detail, LinkState link, string footer, bool warning)
+        private Reading(Mode mode, string caption, string word, string detail, LinkState link, string footer, bool warning,
+            int? headset = null, int? spare = null)
         {
             Mode = mode;
             Caption = caption;
@@ -42,6 +44,8 @@ namespace NovaANC
             Link = link;
             Footer = footer;
             Warning = warning;
+            Headset = headset;
+            Spare = spare;
         }
 
         internal static Reading Unavailable(string caption, string detail, LinkState link = LinkState.Unavailable)
@@ -67,15 +71,26 @@ namespace NovaANC
             bool warning = false;
             if (result.Outcome == Outcome.NotConfirmed)
             {
-                footer = "Change unconfirmed. Showing live mode.";
+                footer = "Change unconfirmed";
                 warning = true;
             }
             else if (result.Outcome == Outcome.Stale)
             {
-                footer = "Mode changed elsewhere. Select again.";
+                footer = "Mode changed. Try again.";
                 warning = true;
             }
-            return new Reading(mode, title, word, detail, LinkState.Connected, footer, warning);
+            return new Reading(mode, title, word, detail, LinkState.Connected, footer, warning, result.Headset, result.Spare);
+        }
+
+        internal static string Level(int? value) { return value.HasValue ? value + "%" : "—"; }
+
+        internal string Tip
+        {
+            get
+            {
+                return "Nova ANC · " + Caption + (Protocol.Known(Mode) ?
+                    "\nHeadset " + Level(Headset) + " · Spare " + Level(Spare) : "");
+            }
         }
     }
 
@@ -305,7 +320,11 @@ namespace NovaANC
             Find<TextBlock>("Connection").Text = state.Link.ToString();
             Find<Ellipse>("Dot").Fill = state.Link == LinkState.Connected ? ink : muted;
             footer.Foreground = state.Warning ? warn : muted;
-            footer.Text = changing ? "Sending to the base station…" : state.Footer;
+            footer.Text = changing ? "Checking new mode…" : state.Footer;
+            Find<TextBlock>("HeadsetValue").Text = Reading.Level(state.Headset);
+            Find<TextBlock>("SpareValue").Text = Reading.Level(state.Spare);
+            Find<Border>("HeadsetBar").Width = 1.32 * (state.Headset ?? 0);
+            Find<Border>("SpareBar").Width = 1.32 * (state.Spare ?? 0);
             for (int i = 0; i < Options.Length; i++)
             {
                 Options[i].IsEnabled = !changing && Protocol.Known(state.Mode);

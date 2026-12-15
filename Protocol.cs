@@ -20,11 +20,14 @@ namespace NovaANC
     {
         internal readonly Mode Mode;
         internal readonly Outcome Outcome;
+        internal readonly int? Headset, Spare;
 
-        internal Result(Mode mode, Outcome outcome = Outcome.Status)
+        internal Result(Mode mode, Outcome outcome = Outcome.Status, int? headset = null, int? spare = null)
         {
             Mode = mode;
             Outcome = outcome;
+            Headset = headset;
+            Spare = spare;
         }
     }
 
@@ -62,25 +65,41 @@ namespace NovaANC
             return status[10] <= 2 ? (Mode)status[10] : Mode.Unknown;
         }
 
+        // The base reports levels 0..8, not a continuous charge measurement.
+        private static int? Percent(byte level)
+        {
+            return level <= 8 ? (int?)(level * 100 / 8) : null;
+        }
+
+        internal static Result Decode(byte[] report, Outcome outcome = Outcome.Status)
+        {
+            Mode mode = Parse(report);
+            if (!Known(mode)) return new Result(mode, outcome);
+            // An empty slot and an exhausted spare can both read zero.
+            return new Result(mode, outcome, Percent(report[6]), report[7] == 0 ? null : Percent(report[7]));
+        }
+
         // The UI supplies its last observation. A button press on the headset
         // between that observation and this click takes priority.
         internal static Result Apply(IReports device, Mode previous, Mode desired)
         {
             if (!Known(previous) || !Known(desired)) throw new ArgumentOutOfRangeException();
-            Mode current = Parse(device.Query());
-            if (current == desired) return new Result(current, Outcome.AlreadySet);
-            if (current != previous) return new Result(current, Outcome.Stale);
+            byte[] reply = device.Query();
+            Mode current = Parse(reply);
+            if (current == desired) return Decode(reply, Outcome.AlreadySet);
+            if (current != previous) return Decode(reply, Outcome.Stale);
 
             device.Change(desired);
             // No save-to-flash command. Retry reads only, never the write.
             for (int i = 0; i < 4; i++)
             {
                 Thread.Sleep(i == 0 ? 160 : 210);
-                current = Parse(device.Query());
-                if (current == desired) return new Result(current, Outcome.Changed);
+                reply = device.Query();
+                current = Parse(reply);
+                if (current == desired) return Decode(reply, Outcome.Changed);
                 if (current != previous) break;
             }
-            return new Result(current, Outcome.NotConfirmed);
+            return Decode(reply, Outcome.NotConfirmed);
         }
     }
 }

@@ -57,6 +57,7 @@ namespace NovaANC
             Assert(!Device.IsCandidate(@"\\?\HID#VID_1038&PID_1290&MI_04&Col01#x"), "original Pro");
             Assert(!Device.IsCandidate(@"\\?\HID#VID_1038&PID_12e0&Mi_03&Col01#x"), "multimedia keys");
             Assert(!Device.IsCandidate(@"\\?\HID#VID_1038&PID_12E5&MI_04&Col01#x"), "other variant");
+            Assert(!Device.IsCandidate(@"\\?\HID#VID_1038&PID_225D&MI_04&Col01#x"), "unverified Xbox base");
             var request = Protocol.Request();
             Assert(request.Length == 64 && request[0] == 6 && request[1] == 0xb0 &&
                 request.Skip(2).All(x => x == 0), "status command");
@@ -82,6 +83,80 @@ namespace NovaANC
             Throws<InvalidDataException>(() => Protocol.Parse(notification), "not a status reply");
             Throws<ArgumentOutOfRangeException>(() => Protocol.Select(Mode.Unknown), "no unknown mode");
             Throws<ArgumentOutOfRangeException>(() => Protocol.Select((Mode)(-1)), "no illegal mode");
+        }
+
+        private static void Batteries()
+        {
+            var s = Status(2);
+            int[] percent = { 0, 12, 25, 37, 50, 62, 75, 87, 100 };
+            for (int i = 0; i < percent.Length; i++)
+            {
+                s[6] = s[7] = (byte)i;
+                Result state = Protocol.Decode(s);
+                Assert(state.Headset == percent[i], "headset scale");
+                Assert(state.Spare == (i == 0 ? (int?)null : percent[i]), "spare scale and empty slot");
+            }
+            s[6] = 255;
+            s[7] = 9;
+            var unavailable = Protocol.Decode(s);
+            Assert(unavailable.Mode == Mode.Anc && !unavailable.Headset.HasValue && !unavailable.Spare.HasValue,
+                "unknown levels do not corrupt the mode");
+            s[6] = 7;
+            s[7] = 8;
+            s[14] = 4;
+            Assert(Protocol.Decode(s).Headset == null && Protocol.Decode(s).Spare == null, "no stale battery");
+            s[14] = 8;
+            var after = Protocol.Apply(new Fake(Status(0), s), Mode.Off, Mode.Anc);
+            Assert(after.Headset == 87 && after.Spare == 100, "use the confirmation values");
+            Assert(Protocol.Apply(new Fake(s), Mode.Anc, Mode.Anc).Headset == 87, "already set");
+            string tip = Reading.From(after).Tip;
+            Assert(tip.Contains("87%") && tip.Contains("100%") && tip.Length < 64, "tray battery text");
+        }
+
+        private static void Settings()
+        {
+            var blank = Preferences.Decode(false, null);
+            Assert(!blank.Startup && !blank.Notify && blank.Shortcut == "", "opt-in defaults");
+            Assert(Preferences.Decode(false, -1).Shortcut == "" &&
+                Preferences.Decode(false, "1").Shortcut == "", "bad saved values");
+            foreach (int i in new[] { 0, 1, 2, 3, 4 })
+            {
+                var original = new Preferences(true, true, i, '9');
+                var decoded = Preferences.Decode(true, original.Encoded);
+                Assert(decoded.Modifier == i && decoded.Key == '9' && decoded.Startup && decoded.Notify, "preference round trip");
+            }
+            Throws<ArgumentOutOfRangeException>(() => new Preferences(false, false, 9), "bad modifiers");
+            Throws<ArgumentOutOfRangeException>(() => new Preferences(false, false, 1, '!'), "bad key");
+            Assert(UserPreferences.CanWriteStartup(null, "my command") &&
+                !UserPreferences.CanWriteStartup("other command", "my command"), "protect existing entry");
+            var active = new HashSet<int>();
+            bool conflict = false;
+            int saves = 0;
+            var ctrlAlt = new Preferences(false, true, 1);
+            var ctrlShift = new Preferences(false, true, 2);
+            using (var keys = new Shortcuts((id,p) => !conflict && active.Add(id), id => active.Remove(id)))
+            {
+                Assert(keys.Change(ctrlAlt, () => saves++) && active.SetEquals(new[] {1}), "enable shortcut");
+                conflict = true;
+                Assert(!keys.Change(ctrlShift, () => saves++) && saves == 1 && active.SetEquals(new[] {1}),
+                    "conflict retains previous registration");
+                conflict = false;
+                Throws<IOException>(() => keys.Change(ctrlShift, () => { throw new IOException(); }), "failed persistence");
+                Assert(active.SetEquals(new[] {1}), "roll back reservation");
+                Assert(keys.Change(ctrlShift, () => saves++) && active.SetEquals(new[] {2}), "replace shortcut");
+                Assert(keys.Change(blank, () => saves++) && active.Count == 0, "turn off shortcut");
+                keys.Change(ctrlAlt, delegate { });
+            }
+            Assert(active.Count == 0, "release shortcut on exit");
+            Assert(Program.ToggleTarget(Mode.Anc) == Mode.Off && Program.ToggleTarget(Mode.Off) == Mode.Anc &&
+                Program.ToggleTarget(Mode.Transparency) == Mode.Anc, "ANC shortcut");
+            Assert(!Protocol.Known(Program.ToggleTarget(Mode.Unknown)), "no shortcut while offline");
+            Assert(Program.ShouldNotify(true, Mode.Off, Mode.Anc, true) &&
+                !Program.ShouldNotify(false, Mode.Off, Mode.Anc, true) &&
+                !Program.ShouldNotify(true, Mode.Off, Mode.Off, true) &&
+                !Program.ShouldNotify(true, Mode.Off, Mode.Unknown, true) &&
+                !Program.ShouldNotify(true, Mode.Unknown, Mode.Anc, true) &&
+                !Program.ShouldNotify(true, Mode.Off, Mode.Anc, false), "only notify a confirmed mode transition");
         }
 
         private static void Controller()
@@ -168,6 +243,41 @@ namespace NovaANC
             Assert(ready(), "timed out waiting for window");
         }
 
+        private sealed class PollBase : IConnection
+        {
+            internal int Reads;
+            public byte[] Query()
+            {
+                var report = Status(++Reads == 1 ? 2 : 1);
+                report[6] = Reads == 1 ? (byte)7 : (byte)6;
+                report[7] = 8;
+                return report;
+            }
+            public void Change(Mode target) { throw new Exception("Polling cannot write"); }
+            public void Dispose() { }
+        }
+
+        private static void PollAndCancel()
+        {
+            var station = new PollBase();
+            var panel = new Panel();
+            var window = panel.Window;
+            window.ShowInTaskbar = window.ShowActivated = false;
+            window.Opacity = 0;
+            new Program(panel, () => "test", path => station);
+            window.Show();
+            PumpUntil(() => panel.Find<TextBlock>("HeadsetValue").Text == "87%");
+            string first = panel.Find<TextBlock>("Checked").Text;
+            PumpUntil(() => panel.Find<TextBlock>("HeadsetValue").Text == "75%");
+            Assert(station.Reads >= 2 && panel.Find<TextBlock>("Headline").Text == "Transparency" &&
+                panel.Find<TextBlock>("Checked").Text != first, "poll reloads mode, battery and clock");
+            panel.Find<Button>("Settings").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(panel.Find<Grid>("PreferencesView").IsVisible, "settings from dashboard");
+            panel.Find<Button>("Cancel").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(panel.Find<Grid>("Dashboard").IsVisible, "cancel returns to dashboard");
+            window.Close();
+        }
+
         private static void QuitDuringChange(bool timeout)
         {
             var station = new SlowBase { Timeout = timeout };
@@ -197,7 +307,7 @@ namespace NovaANC
                 panel.Find<TextBlock>("TransparencyLabel").Text == "Transparency", "button labels");
             foreach (Mode mode in Enum.GetValues(typeof(Mode)))
             {
-                var state = Reading.From(new Result(mode));
+                var state = Reading.From(new Result(mode, Outcome.Status, 87, 100));
                 panel.Display(state, false);
                 Assert(panel.Options.All(b => b.IsEnabled == Protocol.Known(mode)), "button availability");
                 Assert(panel.Find<TextBlock>("Headline").Text == state.Caption, "headline");
@@ -211,6 +321,18 @@ namespace NovaANC
             }
             panel.Display(Reading.From(new Result(Mode.Off, Outcome.NotConfirmed)), false);
             Snapshot(panel, "Warning", 1);
+            Preferences saved = null;
+            var page = new SettingsPage(panel, p => { saved = p; return ""; });
+            page.Show(new Preferences(), "");
+            Snapshot(panel, "Settings", 1);
+            Assert(!panel.Find<ComboBox>("Letter").IsEnabled, "key disabled until shortcut selected");
+            panel.Find<Button>("Cancel").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(!page.Open && saved == null, "cancel is read-only");
+            page.Show(new Preferences(true, true, 1), "Shortcut unavailable. Choose a different combination.");
+            Snapshot(panel, "SettingsOn", 1);
+            Assert(panel.Find<ComboBox>("Letter").IsEnabled, "key enabled");
+            panel.Find<Button>("Save").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(!page.Open && saved.Shortcut == "Ctrl + Alt + N" && saved.Startup && saved.Notify, "saved settings");
             panel.Window.Close();
         }
 
@@ -220,12 +342,15 @@ namespace NovaANC
             try
             {
                 Codec();
+                Batteries();
+                Settings();
                 Controller();
                 Interface();
                 SynchronizationContext.SetSynchronizationContext(
                     new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
                 QuitDuringChange(false);
                 QuitDuringChange(true);
+                PollAndCancel();
                 Console.WriteLine("{0} checks passed. No hardware opened.", count);
                 return 0;
             }

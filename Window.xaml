@@ -95,7 +95,7 @@
         <Ellipse.RenderTransform><ScaleTransform x:Name="RippleScale"/></Ellipse.RenderTransform>
       </Ellipse>
     </Canvas>
-    <Grid>
+    <Grid x:Name="Dashboard">
       <Grid.RowDefinitions>
         <RowDefinition Height="52"/>
         <RowDefinition Height="Auto"/>
@@ -133,6 +133,32 @@
         <TextBlock x:Name="Detail" Margin="0,6,0,0" HorizontalAlignment="Left"
                    FontSize="17" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
       </StackPanel>
+      <Border Grid.Row="2" Margin="24,0" VerticalAlignment="Center" CornerRadius="14"
+              Background="{Binding Background,ElementName=Chip}" Padding="16,14,16,16">
+        <Grid>
+          <StackPanel Width="132" HorizontalAlignment="Left" ToolTip="Approximate charge reported by the headset">
+            <DockPanel Margin="0,0,0,10">
+              <TextBlock DockPanel.Dock="Right" x:Name="HeadsetValue" FontWeight="Bold"/>
+              <TextBlock Text="Headset" FontWeight="SemiBold" FontSize="13"/>
+            </DockPanel>
+            <Grid Height="6">
+              <Border Background="{Binding Foreground,ElementName=HeadsetValue}" Opacity="0.14" CornerRadius="3"/>
+              <Border x:Name="HeadsetBar" HorizontalAlignment="Left" Background="{Binding Foreground,ElementName=HeadsetValue}" CornerRadius="3"/>
+            </Grid>
+          </StackPanel>
+          <Border Width="1" Background="{Binding Foreground,ElementName=HeadsetValue}" Opacity=".15"/>
+          <StackPanel Width="132" HorizontalAlignment="Right" ToolTip="A dash can mean an empty slot, a flat spare or no reading">
+            <DockPanel Margin="0,0,0,10">
+              <TextBlock DockPanel.Dock="Right" x:Name="SpareValue" FontWeight="Bold"/>
+              <TextBlock Text="Spare" FontWeight="SemiBold" FontSize="13"/>
+            </DockPanel>
+            <Grid Height="6">
+              <Border Background="{Binding Foreground,ElementName=SpareValue}" Opacity="0.14" CornerRadius="3"/>
+              <Border x:Name="SpareBar" HorizontalAlignment="Left" Background="{Binding Foreground,ElementName=SpareValue}" CornerRadius="3"/>
+            </Grid>
+          </StackPanel>
+        </Grid>
+      </Border>
       <Grid Grid.Row="3" Margin="24,0,24,20">
         <Grid.ColumnDefinitions>
           <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
@@ -169,9 +195,142 @@
               <TextBlock Text="Refresh"/>
             </StackPanel>
           </Button>
-          <TextBlock x:Name="Checked" VerticalAlignment="Center" FontSize="12"/>
+          <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Chrome}" Padding="10,0"
+                  TabIndex="5" Content="Settings" ToolTip="Startup, notifications and keyboard shortcut"/>
+          <TextBlock x:Name="Checked" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
       </Border>
+    </Grid>
+    <Grid x:Name="PreferencesView" Visibility="Collapsed" Background="#171C24" TextElement.Foreground="#F6F8FC">
+      <Grid.Resources>
+        <Style TargetType="ComboBox">
+          <Setter Property="Foreground" Value="#F6F8FC"/>
+          <Setter Property="Cursor" Value="Hand"/>
+          <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+              <Style TargetType="ComboBoxItem">
+                <Setter Property="Foreground" Value="#F6F8FC"/>
+                <Setter Property="Padding" Value="12,6"/>
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                      <Border x:Name="Item" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="5">
+                        <ContentPresenter/>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                          <Setter TargetName="Item" Property="Background" Value="#20554F"/>
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                          <Setter TargetName="Item" Property="Background" Value="#455165"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </Setter.Value>
+          </Setter>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ComboBox">
+                <Grid x:Name="Control">
+                  <Border x:Name="Field" Background="#293341" CornerRadius="8" BorderBrush="#505E73" BorderThickness="1">
+                    <Grid Margin="12,0">
+                      <ContentPresenter VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}"/>
+                      <Path Stroke="#CFDBEA" StrokeThickness="1.6" HorizontalAlignment="Right" VerticalAlignment="Center" Data="M0,1 L5,6 L10,1"/>
+                    </Grid>
+                  </Border>
+                  <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                    <ToggleButton.Template>
+                      <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+                    </ToggleButton.Template>
+                  </ToggleButton>
+                  <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
+                    <Border Background="#232E3C" BorderBrush="#556377" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="{Binding ActualWidth,ElementName=Control}">
+                      <ScrollViewer MaxHeight="186" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                    </Border>
+                  </Popup>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="#5BE2BE"/></Trigger>
+                  <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Control" Property="Opacity" Value=".45"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style TargetType="CheckBox">
+          <Setter Property="Foreground" Value="#F6F8FC"/>
+          <Setter Property="FontWeight" Value="SemiBold"/>
+          <Setter Property="Cursor" Value="Hand"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="CheckBox">
+                <Grid Background="Transparent">
+                  <ContentPresenter VerticalAlignment="Center"/>
+                  <Border x:Name="Track" HorizontalAlignment="Right" Width="43" Height="24" Background="#495260" CornerRadius="12">
+                    <Ellipse x:Name="Thumb" Margin="4" Width="16" Height="16" Fill="White" HorizontalAlignment="Left"/>
+                  </Border>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="Track" Property="Background" Value="#5BE2BE"/>
+                    <Setter TargetName="Thumb" Property="Fill" Value="#10151C"/>
+                    <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                  </Trigger>
+                  <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="Track" Property="BorderBrush" Value="White"/>
+                    <Setter TargetName="Track" Property="BorderThickness" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style TargetType="Button">
+          <Setter Property="FontWeight" Value="SemiBold"/>
+          <Setter Property="Cursor" Value="Hand"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="Box" BorderThickness="2" CornerRadius="20" Background="{TemplateBinding Background}">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".82"/></Trigger>
+                  <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="White"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </Grid.Resources>
+      <StackPanel Margin="24,0">
+        <DockPanel Height="52" x:Name="SettingsGrip" Background="Transparent">
+          <TextBlock Text="Nova ANC" VerticalAlignment="Center" FontWeight="SemiBold"/>
+          <TextBlock x:Name="Version" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#B5BECA" FontSize="12"/>
+        </DockPanel>
+        <TextBlock Text="Settings" FontSize="34" FontWeight="Bold" Margin="0,8,0,28"/>
+        <CheckBox x:Name="Startup" Content="Start with Windows"/>
+        <TextBlock Text="Open quietly in the system tray at sign-in." Margin="0,5,0,22" FontSize="13" Foreground="#BDCAD7"/>
+        <CheckBox x:Name="Notify" Content="Mode notifications"/>
+        <TextBlock Text="Show a Windows alert when the mode changes." Margin="0,5,0,24" FontSize="13" Foreground="#BDCAD7"/>
+        <Border Background="#2E3743" Height="1"/>
+        <TextBlock Text="ANC shortcut" FontWeight="SemiBold" Margin="0,23,0,6"/>
+        <TextBlock Text="Toggle ANC on or off from any app, even when Nova ANC is in the tray." TextWrapping="Wrap" FontSize="13" Foreground="#BDCAD7"/>
+        <Grid Margin="0,16,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition Width="99"/></Grid.ColumnDefinitions>
+          <ComboBox x:Name="Modifiers" Height="36" Padding="10,7" AutomationProperties.Name="Shortcut modifiers"/>
+          <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Text="+" Opacity=".65"/>
+          <ComboBox x:Name="Letter" Grid.Column="2" Height="36" Padding="10,7" AutomationProperties.Name="Shortcut key"/>
+        </Grid>
+        <TextBlock x:Name="SettingMessage" Margin="0,16,0,0" TextWrapping="Wrap" Foreground="#FFD58A" FontSize="13"/>
+      </StackPanel>
+      <Grid VerticalAlignment="Bottom" Height="44" Margin="24,0,24,26">
+        <Button x:Name="Cancel" Content="Cancel" Width="112" HorizontalAlignment="Left" Foreground="White" Background="#303946"/>
+        <Button x:Name="Save" Content="Save settings" Width="222" HorizontalAlignment="Right" Foreground="#0B0C10" Background="#5BE2BE"/>
+      </Grid>
     </Grid>
   </Grid>
 </Window>

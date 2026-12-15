@@ -6,12 +6,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Controls;
+using System.Security;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Nova ANC")]
 [assembly: AssemblyProduct("Nova ANC")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace NovaANC
@@ -23,7 +25,7 @@ namespace NovaANC
         private readonly Forms.ToolStripMenuItem[] choices = new Forms.ToolStripMenuItem[3];
         private Mode? lastMode;
 
-        internal Tray(Action show, Action close, Action refresh, Action<Mode> select)
+        internal Tray(Action show, Action close, Action refresh, Action<Mode> select, Action settings)
         {
             menu.Items.Add("Open Nova ANC", null, delegate { show(); });
             menu.Items.Add(new Forms.ToolStripSeparator());
@@ -34,6 +36,7 @@ namespace NovaANC
             }
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add("Refresh", null, delegate { refresh(); });
+            menu.Items.Add("Settings", null, delegate { settings(); });
             menu.Items.Add("Quit", null, delegate { close(); });
             icon.ContextMenuStrip = menu;
             icon.MouseClick += delegate(object sender, Forms.MouseEventArgs e)
@@ -44,7 +47,7 @@ namespace NovaANC
 
         internal void Display(Reading state, bool changing)
         {
-            icon.Text = "Nova ANC  ·  " + (changing ? "Checking change…" : state.Caption);
+            icon.Text = changing ? "Nova ANC · Checking change…" : state.Tip;
             if (lastMode != state.Mode)
             {
                 var old = icon.Icon;
@@ -58,6 +61,11 @@ namespace NovaANC
                 choices[i].Checked = state.Mode == (Mode)i;
                 choices[i].Enabled = !changing && Protocol.Known(state.Mode);
             }
+        }
+
+        internal void Alert(string text)
+        {
+            icon.ShowBalloonTip(2400, "Nova ANC", text, Forms.ToolTipIcon.None);
         }
 
         public void Dispose()
@@ -76,6 +84,10 @@ namespace NovaANC
         private readonly Func<string, IConnection> open;
         private readonly DispatcherTimer timer = new DispatcherTimer();
         private Tray tray;
+        private Preferences preferences = new Preferences();
+        private SettingsPage page;
+        private Shortcuts shortcuts;
+        private string settingsError = "";
         private Reading state = Reading.Unavailable("Checking…", "Looking for your USB base station.", LinkState.Checking);
         private string currentPath;
         private bool busy, changing, closed, quitting;
@@ -83,24 +95,91 @@ namespace NovaANC
         private DateTime warningUntil;
 
         [STAThread]
-        public static void Main()
+        public static void Main(string[] args)
         {
+            bool startup = args.Length == 1 && args[0] == "--tray";
             bool first;
             using (var raise = new EventWaitHandle(false, EventResetMode.AutoReset,
                        @"Local\NovaANC.12E0.Open.v1", out first))
             {
-                if (!first) { raise.Set(); return; }
+                if (!first) { if (!startup) raise.Set(); return; }
                 var app = new Application();
                 var main = new Program(new Panel(), Device.Find, path => new Device(path));
-                main.tray = new Tray(main.Show, main.panel.Window.Close, main.Refresh, main.Select);
-                main.Render();
+                app.MainWindow = main.panel.Window;
+                app.Startup += delegate { main.Start(startup); };
                 var waiter = ThreadPool.RegisterWaitForSingleObject(raise, delegate
                 {
                     app.Dispatcher.BeginInvoke(new Action(main.Show));
                 }, null, Timeout.Infinite, false);
-                try { app.Run(main.panel.Window); }
-                finally { waiter.Unregister(null); main.tray.Dispose(); }
+                try { app.Run(); }
+                finally
+                {
+                    waiter.Unregister(null);
+                    if (main.shortcuts != null) main.shortcuts.Dispose();
+                    if (main.tray != null) main.tray.Dispose();
+                }
             }
+        }
+
+        private void Start(bool startup)
+        {
+            shortcuts = Shortcuts.Attach(panel.Window, Toggle);
+            tray = new Tray(Show, panel.Window.Close, Refresh, Select, OpenSettings);
+            try
+            {
+                preferences = UserPreferences.Load();
+                if (!shortcuts.Change(preferences, delegate { }))
+                    settingsError = "Shortcut unavailable. Choose a different combination.";
+            }
+            catch (Exception ex)
+            {
+                if (!SettingsFailure(ex)) throw;
+                settingsError = "Could not read settings. Defaults are in use.";
+            }
+            Render();
+            if (startup) Refresh();
+            else Show();
+            if (settingsError.Length != 0) tray.Alert(settingsError);
+        }
+
+        private static bool SettingsFailure(Exception ex)
+        {
+            return ex is IOException || ex is UnauthorizedAccessException || ex is SecurityException;
+        }
+
+        private void OpenSettings()
+        {
+            if (closed || quitting) return;
+            Show();
+            if (!page.Open) page.Show(preferences, settingsError);
+        }
+
+        private string SaveSettings(Preferences next)
+        {
+            try
+            {
+                if (!shortcuts.Change(next, () => UserPreferences.Save(next)))
+                    return "Shortcut unavailable. Choose a different combination.";
+                preferences = next;
+                settingsError = "";
+                return "";
+            }
+            catch (Exception ex)
+            {
+                if (!SettingsFailure(ex)) throw;
+                return "Could not save. Check Windows permissions and any existing Nova ANC startup entry.";
+            }
+        }
+
+        internal static Mode ToggleTarget(Mode current)
+        {
+            if (!Protocol.Known(current)) return Mode.Unknown;
+            return current == Mode.Anc ? Mode.Off : Mode.Anc;
+        }
+
+        private void Toggle()
+        {
+            if (!page.Open) Select(ToggleTarget(state.Mode));
         }
 
         internal Program(Panel view, Func<string> findBase, Func<string, IConnection> openBase)
@@ -109,6 +188,8 @@ namespace NovaANC
             find = findBase;
             open = openBase;
             Window window = panel.Window;
+            page = new SettingsPage(panel, SaveSettings);
+            panel.Find<Button>("Settings").Click += delegate { OpenSettings(); };
             panel.Refresh.Click += delegate { Refresh(); };
             for (int i = 0; i < panel.Options.Length; i++)
             {
@@ -117,7 +198,14 @@ namespace NovaANC
             }
             window.PreviewKeyDown += delegate(object sender, KeyEventArgs e)
             {
-                if (e.Key == Key.Escape) window.Hide();
+                if (e.Key == Key.Escape)
+                {
+                    if (panel.Find<ComboBox>("Modifiers").IsDropDownOpen ||
+                        panel.Find<ComboBox>("Letter").IsDropDownOpen) return;
+                    if (page.Open) page.Close();
+                    else window.Hide();
+                    e.Handled = true;
+                }
                 if (e.Key == Key.F5) Refresh();
             };
             window.Loaded += delegate { Refresh(); };
@@ -150,7 +238,7 @@ namespace NovaANC
 
         private void Select(Mode target)
         {
-            if (closed || quitting || changing || !Protocol.Known(state.Mode)) return;
+            if (closed || quitting || changing || !Protocol.Known(target) || !Protocol.Known(state.Mode)) return;
             if (busy) { queued = target; return; }
             Update(target);
         }
@@ -159,6 +247,11 @@ namespace NovaANC
         {
             panel.Display(state, changing, sending);
             if (tray != null) tray.Display(state, changing);
+        }
+
+        internal static bool ShouldNotify(bool enabled, Mode prior, Mode next, bool sameDevice)
+        {
+            return enabled && sameDevice && Protocol.Known(prior) && Protocol.Known(next) && prior != next;
         }
 
         // No persistent device lock. Each operation gets a fresh shared handle.
@@ -176,7 +269,7 @@ namespace NovaANC
                     if (target.HasValue && path == expectedPath)
                         result = Protocol.Apply(device, prior, target.Value);
                     else
-                        result = new Result(Protocol.Parse(device.Query()), target.HasValue ? Outcome.Stale : Outcome.Status);
+                        result = Protocol.Decode(device.Query(), target.HasValue ? Outcome.Stale : Outcome.Status);
                     return Reading.From(result);
                 }
             }
@@ -217,6 +310,8 @@ namespace NovaANC
                 panel.Window.Close();
                 return;
             }
+            if (tray != null && ShouldNotify(preferences.Notify, prior, state.Mode, path == found))
+                tray.Alert(state.Caption + " · " + state.Word);
             if (queued.HasValue)
             {
                 Mode pending = queued.Value;
