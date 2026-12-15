@@ -1,0 +1,42 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run offline tests and build Nova ANC
+        shell: pwsh
+        run: ./build.ps1 -Test
+      - name: Check release version and record checksum
+        shell: pwsh
+        run: |
+          $file = Get-Item ./out/NovaANC.exe
+          $version = [version]$file.VersionInfo.FileVersion
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$($version.ToString(3))") {
+            throw 'Release tag and application version differ'
+          }
+          $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash
+          "$hash  NovaANC.exe" | Set-Content ./out/SHA256.txt -Encoding ascii
+          "SHA-256 for NovaANC.exe is $hash" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: NovaANC-Windows
+          path: |
+            out/NovaANC.exe
+            out/SHA256.txt
+          if-no-files-found: error
+          retention-days: 14

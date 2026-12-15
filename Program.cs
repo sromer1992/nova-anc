@@ -11,7 +11,7 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Nova ANC")]
 [assembly: AssemblyProduct("Nova ANC")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace NovaANC
@@ -27,10 +27,9 @@ namespace NovaANC
         {
             menu.Items.Add("Open Nova ANC", null, delegate { show(); });
             menu.Items.Add(new Forms.ToolStripSeparator());
-            string[] names = { "Off", "Transparency", "ANC on" };
-            foreach (Mode mode in new[] { Mode.Transparency, Mode.Off, Mode.Anc })
+            foreach (Mode mode in Modes.Order)
             {
-                choices[(int)mode] = new Forms.ToolStripMenuItem(names[(int)mode], null, delegate { select(mode); });
+                choices[(int)mode] = new Forms.ToolStripMenuItem(Modes.Label(mode), null, delegate { select(mode); });
                 menu.Items.Add(choices[(int)mode]);
             }
             menu.Items.Add(new Forms.ToolStripSeparator());
@@ -72,12 +71,14 @@ namespace NovaANC
 
     internal sealed class Program
     {
-        private readonly Panel panel = new Panel();
+        private readonly Panel panel;
+        private readonly Func<string> find;
+        private readonly Func<string, IConnection> open;
         private readonly DispatcherTimer timer = new DispatcherTimer();
-        private readonly Tray tray;
-        private Reading state = Reading.Unavailable("Checking…", "Looking for your USB base station.", "Checking");
+        private Tray tray;
+        private Reading state = Reading.Unavailable("Checking…", "Looking for your USB base station.", LinkState.Checking);
         private string currentPath;
-        private bool busy, changing, closed;
+        private bool busy, changing, closed, quitting;
         private Mode? queued, sending;
         private DateTime warningUntil;
 
@@ -90,7 +91,9 @@ namespace NovaANC
             {
                 if (!first) { raise.Set(); return; }
                 var app = new Application();
-                var main = new Program();
+                var main = new Program(new Panel(), Device.Find, path => new Device(path));
+                main.tray = new Tray(main.Show, main.panel.Window.Close, main.Refresh, main.Select);
+                main.Render();
                 var waiter = ThreadPool.RegisterWaitForSingleObject(raise, delegate
                 {
                     app.Dispatcher.BeginInvoke(new Action(main.Show));
@@ -100,10 +103,12 @@ namespace NovaANC
             }
         }
 
-        private Program()
+        internal Program(Panel view, Func<string> findBase, Func<string, IConnection> openBase)
         {
+            panel = view;
+            find = findBase;
+            open = openBase;
             Window window = panel.Window;
-            tray = new Tray(Show, window.Close, Refresh, Select);
             panel.Refresh.Click += delegate { Refresh(); };
             for (int i = 0; i < panel.Options.Length; i++)
             {
@@ -118,8 +123,14 @@ namespace NovaANC
             window.Loaded += delegate { Refresh(); };
             window.Closing += delegate(object sender, CancelEventArgs e)
             {
-                // Finish a pending confirmation before exiting.
-                if (changing) { e.Cancel = true; return; }
+                // Let a pending confirmation finish, then exit from Update.
+                if (changing)
+                {
+                    quitting = true;
+                    window.Hide();
+                    e.Cancel = true;
+                    return;
+                }
                 closed = true;
                 timer.Stop();
             };
@@ -129,7 +140,7 @@ namespace NovaANC
 
         private void Show()
         {
-            if (closed) return;
+            if (closed || quitting) return;
             panel.Window.Show();
             panel.Window.Activate();
             Refresh();
@@ -139,7 +150,7 @@ namespace NovaANC
 
         private void Select(Mode target)
         {
-            if (closed || changing || !Protocol.Known(state.Mode)) return;
+            if (closed || quitting || changing || !Protocol.Known(state.Mode)) return;
             if (busy) { queued = target; return; }
             Update(target);
         }
@@ -147,7 +158,7 @@ namespace NovaANC
         private void Render()
         {
             panel.Display(state, changing, sending);
-            tray.Display(state, changing);
+            if (tray != null) tray.Display(state, changing);
         }
 
         // No persistent device lock. Each operation gets a fresh shared handle.
@@ -156,10 +167,10 @@ namespace NovaANC
             path = null;
             try
             {
-                path = Device.Find();
+                path = find();
                 if (path == null)
-                    return Reading.Unavailable("Base offline", "Connect the base station by USB.", "Disconnected");
-                using (var device = new Device(path))
+                    return Reading.Unavailable("Base offline", "Connect the base station by USB.", LinkState.Disconnected);
+                using (var device = open(path))
                 {
                     Result result;
                     if (target.HasValue && path == expectedPath)
@@ -201,6 +212,11 @@ namespace NovaANC
             changing = busy = false;
             sending = null;
             Render();
+            if (quitting)
+            {
+                panel.Window.Close();
+                return;
+            }
             if (queued.HasValue)
             {
                 Mode pending = queued.Value;

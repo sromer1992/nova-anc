@@ -11,7 +11,7 @@ namespace NovaANC
 {
     // Only the PC/PlayStation Nova Pro Wireless base (1038:12E0) on USB.
     // The audio interfaces, consumer keys and GG sync collection are separate.
-    internal sealed class Device : IDisposable, IReports
+    internal sealed class Device : IConnection
     {
         private const string Prefix = @"\\?\HID#VID_1038&PID_12E0&MI_04&";
         private const int Pending = 997;

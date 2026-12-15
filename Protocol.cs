@@ -12,6 +12,8 @@ namespace NovaANC
         void Change(Mode mode);
     }
 
+    internal interface IConnection : IReports, IDisposable { }
+
     internal enum Outcome { Status, Changed, AlreadySet, Stale, NotConfirmed }
 
     internal sealed class Result

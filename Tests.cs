@@ -6,6 +6,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Threading;
+using System.Windows.Threading;
 
 namespace NovaANC
 {
@@ -133,9 +135,66 @@ namespace NovaANC
             using (var output = File.Create("obj/" + name + ".png")) png.Save(output);
         }
 
+        // Exercise real window events and the async controller, including the
+        // interval after a write when a second write would be unsafe.
+        private sealed class SlowBase : IConnection
+        {
+            internal bool Timeout;
+            internal int Writes, Confirmations;
+            internal readonly ManualResetEvent Reply = new ManualResetEvent(false);
+            public byte[] Query()
+            {
+                if (Writes == 0) return Status(2);
+                Confirmations++;
+                if (!Reply.WaitOne(3000) || Timeout) throw new TimeoutException();
+                return Status(0);
+            }
+            public void Change(Mode target) { Writes++; }
+            public void Dispose() { }
+        }
+
+        private static void PumpUntil(Func<bool> ready)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            timer.Tick += delegate
+            {
+                if (ready() || DateTime.UtcNow > deadline) frame.Continue = false;
+            };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+            timer.Stop();
+            Assert(ready(), "timed out waiting for window");
+        }
+
+        private static void QuitDuringChange(bool timeout)
+        {
+            var station = new SlowBase { Timeout = timeout };
+            var panel = new Panel();
+            var window = panel.Window;
+            bool closed = false;
+            window.ShowInTaskbar = window.ShowActivated = false;
+            window.Opacity = 0;
+            window.Closed += delegate { closed = true; };
+            new Program(panel, () => "test", path => station);
+            window.Show();
+            PumpUntil(() => panel.Options[0].IsEnabled);
+            panel.Options[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            PumpUntil(() => Volatile.Read(ref station.Confirmations) == 1);
+            window.Close();
+            Assert(!closed && !window.IsVisible, "quit waits for confirmation in background");
+            station.Reply.Set();
+            PumpUntil(() => closed);
+            Assert(station.Writes == 1 && station.Confirmations == 1, "quit does not repeat a write");
+            station.Reply.Dispose();
+        }
+
         private static void Interface()
         {
             var panel = new Panel();
+            Assert(panel.Find<TextBlock>("OffLabel").Text == "Off" && panel.Find<TextBlock>("AncLabel").Text == "ANC" &&
+                panel.Find<TextBlock>("TransparencyLabel").Text == "Transparency", "button labels");
             foreach (Mode mode in Enum.GetValues(typeof(Mode)))
             {
                 var state = Reading.From(new Result(mode));
@@ -163,6 +222,10 @@ namespace NovaANC
                 Codec();
                 Controller();
                 Interface();
+                SynchronizationContext.SetSynchronizationContext(
+                    new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+                QuitDuringChange(false);
+                QuitDuringChange(true);
                 Console.WriteLine("{0} checks passed. No hardware opened.", count);
                 return 0;
             }
