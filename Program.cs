@@ -27,10 +27,9 @@ namespace NovaANC
         {
             menu.Items.Add("Open Nova ANC", null, delegate { show(); });
             menu.Items.Add(new Forms.ToolStripSeparator());
-            string[] names = { "Off", "Transparency", "ANC on" };
-            foreach (Mode mode in new[] { Mode.Transparency, Mode.Off, Mode.Anc })
+            foreach (Mode mode in Modes.Order)
             {
-                choices[(int)mode] = new Forms.ToolStripMenuItem(names[(int)mode], null, delegate { select(mode); });
+                choices[(int)mode] = new Forms.ToolStripMenuItem(Modes.Label(mode), null, delegate { select(mode); });
                 menu.Items.Add(choices[(int)mode]);
             }
             menu.Items.Add(new Forms.ToolStripSeparator());
@@ -75,9 +74,9 @@ namespace NovaANC
         private readonly Panel panel = new Panel();
         private readonly DispatcherTimer timer = new DispatcherTimer();
         private readonly Tray tray;
-        private Reading state = Reading.Unavailable("Checking…", "Looking for your USB base station.", "Checking");
+        private Reading state = Reading.Unavailable("Checking…", "Looking for your USB base station.", LinkState.Checking);
         private string currentPath;
-        private bool busy, changing, closed;
+        private bool busy, changing, closed, quitting;
         private Mode? queued, sending;
         private DateTime warningUntil;
 
@@ -118,8 +117,14 @@ namespace NovaANC
             window.Loaded += delegate { Refresh(); };
             window.Closing += delegate(object sender, CancelEventArgs e)
             {
-                // Finish a pending confirmation before exiting.
-                if (changing) { e.Cancel = true; return; }
+                // Let a pending confirmation finish, then exit from Update.
+                if (changing)
+                {
+                    quitting = true;
+                    window.Hide();
+                    e.Cancel = true;
+                    return;
+                }
                 closed = true;
                 timer.Stop();
             };
@@ -129,7 +134,7 @@ namespace NovaANC
 
         private void Show()
         {
-            if (closed) return;
+            if (closed || quitting) return;
             panel.Window.Show();
             panel.Window.Activate();
             Refresh();
@@ -139,7 +144,7 @@ namespace NovaANC
 
         private void Select(Mode target)
         {
-            if (closed || changing || !Protocol.Known(state.Mode)) return;
+            if (closed || quitting || changing || !Protocol.Known(state.Mode)) return;
             if (busy) { queued = target; return; }
             Update(target);
         }
@@ -158,7 +163,7 @@ namespace NovaANC
             {
                 path = Device.Find();
                 if (path == null)
-                    return Reading.Unavailable("Base offline", "Connect the base station by USB.", "Disconnected");
+                    return Reading.Unavailable("Base offline", "Connect the base station by USB.", LinkState.Disconnected);
                 using (var device = new Device(path))
                 {
                     Result result;
@@ -201,6 +206,11 @@ namespace NovaANC
             changing = busy = false;
             sending = null;
             Render();
+            if (quitting)
+            {
+                panel.Window.Close();
+                return;
+            }
             if (queued.HasValue)
             {
                 Mode pending = queued.Value;

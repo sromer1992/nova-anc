@@ -136,6 +136,8 @@ namespace NovaANC
         private static void Interface()
         {
             var panel = new Panel();
+            Assert(panel.Find<TextBlock>("AncLabel").Text == "ANC" &&
+                panel.Find<TextBlock>("TransparencyLabel").Text == "Transparency", "button labels");
             foreach (Mode mode in Enum.GetValues(typeof(Mode)))
             {
                 var state = Reading.From(new Result(mode));

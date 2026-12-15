@@ -12,35 +12,49 @@ using System.Windows.Shapes;
 
 namespace NovaANC
 {
+    // Shown in the window's status chip.
+    internal enum LinkState { Checking, Connected, Disconnected, Unavailable }
+
+    // Left-to-right order and button names, shared by the window and the tray menu.
+    internal static class Modes
+    {
+        internal static readonly Mode[] Order = { Mode.Transparency, Mode.Off, Mode.Anc };
+
+        internal static string Label(Mode mode)
+        {
+            return mode == Mode.Anc ? "ANC" : mode == Mode.Off ? "Off" : "Transparency";
+        }
+    }
+
     internal sealed class Reading
     {
         internal readonly Mode Mode;
-        internal readonly string Caption, Word, Detail, Connection, Footer;
+        internal readonly string Caption, Word, Detail, Footer;
+        internal readonly LinkState Link;
         internal readonly bool Warning;
 
-        private Reading(Mode mode, string caption, string word, string detail, string connection, string footer, bool warning)
+        private Reading(Mode mode, string caption, string word, string detail, LinkState link, string footer, bool warning)
         {
             Mode = mode;
             Caption = caption;
             Word = word;
             Detail = detail;
-            Connection = connection;
+            Link = link;
             Footer = footer;
             Warning = warning;
         }
 
-        internal static Reading Unavailable(string caption, string detail, string connection = "Unavailable")
+        internal static Reading Unavailable(string caption, string detail, LinkState link = LinkState.Unavailable)
         {
-            string word = connection == "Disconnected" ? "Offline" :
-                caption.StartsWith("Checking", StringComparison.Ordinal) ? "Checking" : "Waiting";
-            return new Reading(Mode.Unknown, caption, word, detail, connection, "Checking automatically", false);
+            string word = link == LinkState.Disconnected ? "Offline" : link == LinkState.Checking ? "Checking" : "Waiting";
+            return new Reading(Mode.Unknown, caption, word, detail, link, "Checking automatically", false);
         }
 
         internal static Reading From(Result result)
         {
             Mode mode = result.Mode;
             if (mode == Mode.Disconnected)
-                return Unavailable("Headset offline", "Turn on the headset near its base.", "Disconnected");
+                return Unavailable("Headset offline", "Turn on the headset near its base.", LinkState.Disconnected);
             if (!Protocol.Known(mode))
                 return Unavailable("Mode unknown", "The base reported an unknown mode.");
 
@@ -61,7 +75,7 @@ namespace NovaANC
                 footer = "Mode changed elsewhere. Select again.";
                 warning = true;
             }
-            return new Reading(mode, title, word, detail, "Connected", footer, warning);
+            return new Reading(mode, title, word, detail, LinkState.Connected, footer, warning);
         }
     }
 
@@ -110,6 +124,7 @@ namespace NovaANC
                 Window = (Window)XamlReader.Load(stream);
             Options = new[] { Find<Button>("Off"), Find<Button>("Transparency"), Find<Button>("Anc") };
             foreach (var option in Options) option.RenderTransform = new ScaleTransform(1, 1);
+            foreach (Mode mode in Modes.Order) Find<TextBlock>(mode + "Label").Text = Modes.Label(mode);
             Refresh = Find<Button>("Refresh");
             surface = Find<Grid>("Surface");
             ripple = Find<Ellipse>("Ripple");
@@ -244,8 +259,7 @@ namespace NovaANC
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.8, 1, Ms(620)) { EasingFunction = spring });
         }
 
-        // Left-to-right position of each mode's button.
-        private static int Slot(Mode mode) { return mode == Mode.Transparency ? 0 : mode == Mode.Off ? 1 : 2; }
+        private static int Slot(Mode mode) { return Array.IndexOf(Modes.Order, mode); }
 
         private void Draw(Mode mode, bool animate)
         {
@@ -288,8 +302,8 @@ namespace NovaANC
             if (shownWord != state.Word) SwapWord(state.Word, animate && shownWord != null, direction);
             headline.Text = state.Caption;
             detail.Text = state.Detail;
-            Find<TextBlock>("Connection").Text = state.Connection;
-            Find<Ellipse>("Dot").Fill = state.Connection == "Connected" ? ink : muted;
+            Find<TextBlock>("Connection").Text = state.Link.ToString();
+            Find<Ellipse>("Dot").Fill = state.Link == LinkState.Connected ? ink : muted;
             footer.Foreground = state.Warning ? warn : muted;
             footer.Text = changing ? "Sending to the base station…" : state.Footer;
             for (int i = 0; i < Options.Length; i++)
