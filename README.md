@@ -2,7 +2,7 @@
 
 A small Windows tray app that switches the **SteelSeries Arctis Nova Pro Wireless** between ANC, Transparency and Off, without opening SteelSeries GG.
 
-One portable EXE: no installer, account, admin rights, network or settings file.
+One portable EXE: no installer, account, admin rights or network. The only thing it saves is your theme.
 
 > Unofficial. Not affiliated with or endorsed by SteelSeries.
 
@@ -27,7 +27,7 @@ No SDK needed: the build uses the C# compiler that ships with Windows. In PowerS
 .\build.ps1 -Test
 ```
 
-This runs the offline tests and writes `out\NovaANC.exe`, which you can move anywhere. Close the app first if it's running.
+This runs the offline tests and writes `out\NovaANC.exe`, which you can move anywhere. Close the app first if it's running. The tests also render every theme in every state to `obj\themes\`, so you can check them by eye.
 
 ## Usage
 
@@ -37,13 +37,19 @@ This runs the offline tests and writes `out\NovaANC.exe`, which you can move any
 
 It only changes noise control. ChatMix, EQ, Sonar and other audio settings are untouched, and GG can keep running alongside it.
 
+## Themes
+
+The window comes in 11 looks: Nova (the default), Material, Fluent, Mac, Control tiles, Soft UI, Neo-brutalist, Hi-fi, Terminal, Swiss and Dot matrix. Open the theme page with the settings button in the window's top corner, or **Theme…** in the tray menu. It shows a live preview of each one; click a preview to switch. **Esc** or the back arrow returns to the controls.
+
+Your choice is saved in `%LOCALAPPDATA%\NovaANC\theme.txt`. Delete that file to go back to Nova.
+
 ## How it works
 
 The app talks to the base's HID interface (interface 4, usage page `FFC0`) using shared handles.
 
 - **Read:** sends `06 B0` and reads the mode from byte 10 of the reply, after checking that the headset is actually linked (bytes 14 and 15).
 - **Switch:** re-reads the mode, sends one `06 BD <mode>` command, then reads back until the base confirms. If the mode changed on the headset in the meantime, nothing is sent.
-- **Never:** saves to flash, writes profiles, or touches the network, registry or files. All device writes are in `Device.cs`.
+- **Never:** saves to flash, writes profiles, or touches the network or registry. All device writes are in `Device.cs`; the only file it writes is `theme.txt`.
 
 Protocol references: [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager/blob/main/src/arctis_sound_manager/devices/nova_pro_wireless.yaml) and [arctis-manager-linux](https://github.com/DGBooth/arctis-manager-linux#protocol-reference). Other models and firmware may behave differently.
 
@@ -54,7 +60,9 @@ Protocol references: [Arctis Sound Manager](https://github.com/loteran/Arctis-So
 | `Protocol.cs` | Report framing, parsing, switch-and-confirm logic |
 | `Device.cs` | Finding the base and USB I/O |
 | `Program.cs` | Start-up, polling, tray icon |
-| `Panel.cs`, `Window.xaml` | Window and animations |
+| `Panel.cs` | Window, theme loading, theme page and animations |
+| `themes/` | One XAML file per theme |
+| `Settings.xaml` | The theme page |
 | `Icons.cs`, `MakeIcon.cs` | Tray and app icons |
 | `Tests.cs` | Offline tests against simulated replies |
 | `tools/` | Hardware diagnostics, not part of the app |

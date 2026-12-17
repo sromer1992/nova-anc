@@ -1,0 +1,137 @@
+<!-- Terminal: green monospace on black, with the modes as a numbered menu. -->
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      x:Name="Root" Background="#0C0F0A" TextElement.Foreground="#8FE388" TextElement.FontSize="13"
+      TextElement.FontFamily="Cascadia Mono, Consolas">
+  <Grid.Resources>
+    <Style x:Key="Dim" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#6FB36A"/>
+    </Style>
+    <Style x:Key="Command" TargetType="Button">
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="Foreground" Value="#8FE388"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" Background="Transparent" Padding="8,0" BorderThickness="1" BorderBrush="Transparent">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#1A8FE388"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#8FE388"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- A menu line. The selected line is shown in inverse video with a marker. -->
+    <Style x:Key="Line" TargetType="Button">
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="Margin" Value="0,0,0,2"/>
+      <Setter Property="Foreground" Value="#8FE388"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" Background="{TemplateBinding Background}" Padding="10,0" BorderThickness="1" BorderBrush="Transparent">
+              <DockPanel>
+                <TextBlock x:Name="Mark" DockPanel.Dock="Right" Text="◀ active" VerticalAlignment="Center" Visibility="Collapsed"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#8FE388"/></Trigger>
+              <Trigger Property="Tag" Value="on"><Setter TargetName="Mark" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="Tag" Value="pending">
+                <Setter TargetName="Mark" Property="Text" Value="… sending"/>
+                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.6"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#1A8FE388"/></Trigger>
+        <Trigger Property="Tag" Value="on">
+          <Setter Property="Background" Value="#8FE388"/>
+          <Setter Property="Foreground" Value="#0C0F0A"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+  </Grid.Resources>
+  <Grid.RowDefinitions>
+    <RowDefinition Height="40"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+    <RowDefinition Height="48"/>
+  </Grid.RowDefinitions>
+
+  <Border BorderBrush="#1F2A1C" BorderThickness="0,0,0,1">
+    <DockPanel Margin="14,0,4,0">
+      <Button x:Name="Quit" DockPanel.Dock="Right" Style="{StaticResource Command}" Content="[×]" ToolTip="Quit Nova ANC" AutomationProperties.Name="Quit"/>
+      <Button x:Name="ToTray" DockPanel.Dock="Right" Style="{StaticResource Command}" Content="[–]" ToolTip="Hide to the system tray (Esc)" AutomationProperties.Name="Minimise to system tray"/>
+      <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Command}" Content="[theme]" ToolTip="Choose a theme" AutomationProperties.Name="Theme"/>
+      <TextBlock Text="nova-anc — ttyHID0" Style="{StaticResource Dim}" FontSize="12" VerticalAlignment="Center"/>
+    </DockPanel>
+  </Border>
+
+  <StackPanel Grid.Row="1" Margin="16,14,16,0">
+    <TextBlock><Run Text="$ " Foreground="#6FB36A"/><Run Text="nova status"/></TextBlock>
+    <Grid Margin="0,4,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="72"/>
+        <ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+      </Grid.RowDefinitions>
+      <TextBlock Text="device" Style="{StaticResource Dim}"/>
+      <TextBlock Grid.Column="1" Text="Arctis Nova Pro Wireless"/>
+      <TextBlock Grid.Row="1" Text="usb" Style="{StaticResource Dim}"/>
+      <TextBlock Grid.Row="1" Grid.Column="1" Text="1038:12E0 · if 4 · FFC0"/>
+      <TextBlock Grid.Row="2" Text="link" Style="{StaticResource Dim}"/>
+      <TextBlock Grid.Row="2" Grid.Column="1" x:Name="Connection" Tag="lower"/>
+      <TextBlock Grid.Row="3" Text="mode" Style="{StaticResource Dim}"/>
+      <TextBlock Grid.Row="3" Grid.Column="1" x:Name="Headline" Tag="lower"/>
+    </Grid>
+    <TextBlock x:Name="Word" Tag="upper prompt" Margin="0,16,0,0" FontSize="50" FontWeight="Bold" Foreground="#B5F2AF"/>
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Text="# " Style="{StaticResource Dim}"/>
+      <TextBlock x:Name="Detail" Style="{StaticResource Dim}"/>
+    </StackPanel>
+
+    <TextBlock Margin="0,22,0,6"><Run Text="$ " Foreground="#6FB36A"/><Run Text="nova set &lt;mode&gt;"/></TextBlock>
+    <Button x:Name="Transparency" Style="{StaticResource Line}" AutomationProperties.Name="Turn on transparency mode">
+      <TextBlock><Run Text="[1]  "/><Run Text="transparency"/></TextBlock>
+    </Button>
+    <Button x:Name="Off" Style="{StaticResource Line}" AutomationProperties.Name="Turn off noise control">
+      <TextBlock><Run Text="[2]  "/><Run Text="off"/></TextBlock>
+    </Button>
+    <Button x:Name="Anc" Style="{StaticResource Line}" AutomationProperties.Name="Turn on active noise cancellation">
+      <TextBlock><Run Text="[3]  "/><Run Text="anc"/></TextBlock>
+    </Button>
+    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+      <TextBlock Text="$ " Style="{StaticResource Dim}"/>
+      <Border Width="8" Height="16" Background="#8FE388"/>
+    </StackPanel>
+  </StackPanel>
+
+  <Border Grid.Row="3" BorderBrush="#1F2A1C" BorderThickness="0,1,0,0">
+    <DockPanel Margin="16,0,6,0">
+      <Button x:Name="Refresh" DockPanel.Dock="Right" Style="{StaticResource Command}" Content="[F5] refresh" ToolTip="Read headset status again (F5)" AutomationProperties.Name="Refresh status"/>
+      <TextBlock x:Name="Checked" Tag="lower" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#6FB36A"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Warning}" Value="True"><Setter Property="Foreground" Value="#F2C14E"/></DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+    </DockPanel>
+  </Border>
+</Grid>

@@ -1,0 +1,205 @@
+<!-- Fluent: a Windows 11 settings page with caption buttons and a radio list. -->
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      x:Name="Root" Background="#F3F3F3" TextElement.Foreground="#1A1A1A" TextElement.FontSize="14"
+      TextElement.FontFamily="Segoe UI Variable Text, Segoe UI">
+  <Grid.Resources>
+    <Style x:Key="Glyph" TargetType="Path">
+      <Setter Property="Stroke" Value="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
+      <Setter Property="StrokeThickness" Value="1.5"/>
+      <Setter Property="StrokeStartLineCap" Value="Round"/>
+      <Setter Property="StrokeEndLineCap" Value="Round"/>
+      <Setter Property="Stretch" Value="Uniform"/>
+      <Setter Property="Width" Value="18"/>
+      <Setter Property="Height" Value="18"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Caption" TargetType="Button">
+      <Setter Property="Width" Value="46"/>
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="Foreground" Value="#1A1A1A"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#0F000000"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Background" Value="#1A000000"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#1A1A1A"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Close" TargetType="Button" BasedOn="{StaticResource Caption}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#C42B1C"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#1A1A1A"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <!-- One row of the radio list. The text goes in Content; the radio dot is drawn here. -->
+    <Style x:Key="ModeRow" TargetType="Button">
+      <Setter Property="Height" Value="56"/>
+      <Setter Property="Margin" Value="4,2"/>
+      <Setter Property="Foreground" Value="#1A1A1A"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Face" CornerRadius="4" Background="{TemplateBinding Background}" Padding="12,0,12,0" BorderThickness="1" BorderBrush="Transparent">
+              <DockPanel>
+                <Grid DockPanel.Dock="Right" Width="20" Height="20" VerticalAlignment="Center">
+                  <Ellipse x:Name="Ring" Fill="#F5F5F5" Stroke="#8A8A8A" StrokeThickness="1"/>
+                  <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#FFFFFF" Visibility="Collapsed"/>
+                </Grid>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#F5F5F5"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#1A1A1A"/></Trigger>
+              <Trigger Property="Tag" Value="pending"><Setter TargetName="Ring" Property="Stroke" Value="#005FB8"/></Trigger>
+              <Trigger Property="Tag" Value="on">
+                <Setter TargetName="Ring" Property="Fill" Value="#005FB8"/>
+                <Setter TargetName="Ring" Property="Stroke" Value="#005FB8"/>
+                <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="Tag" Value="on"><Setter Property="Background" Value="#F0F6FC"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="Sub" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="#5C5C5C"/>
+    </Style>
+  </Grid.Resources>
+  <Grid.RowDefinitions>
+    <RowDefinition Height="40"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+    <RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+
+  <DockPanel>
+    <Button x:Name="Quit" DockPanel.Dock="Right" Style="{StaticResource Close}" ToolTip="Quit Nova ANC" AutomationProperties.Name="Quit">
+      <Path Style="{StaticResource Glyph}" Width="10" Height="10" StrokeThickness="1" Data="M0,0 L10,10 M10,0 L0,10"/>
+    </Button>
+    <Button x:Name="ToTray" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Hide to the system tray (Esc)" AutomationProperties.Name="Minimise to system tray">
+      <Path Style="{StaticResource Glyph}" Width="10" Height="10" Stretch="None" StrokeThickness="1" Data="M0,5 L10,5"/>
+    </Button>
+    <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Choose a theme" AutomationProperties.Name="Theme">
+      <Path Style="{StaticResource Glyph}" Width="13" Height="13" StrokeThickness="1.2" Data="M1,3 L9,3 M12,3 L15,3 M10.5,1 L10.5,5 M1,8 L4,8 M7,8 L15,8 M5.5,6 L5.5,10 M1,13 L8,13 M11,13 L15,13 M9.5,11 L9.5,15"/>
+    </Button>
+    <Border Width="16" Height="16" Margin="14,0,10,0" CornerRadius="4" Background="#005FB8">
+      <Path Width="10" Height="10" Stretch="Uniform" Stroke="#FFFFFF" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+            Data="M2,10 L2,14 M7,7 L7,17 M12,3 L12,21 M17,7 L17,17 M22,10 L22,14"/>
+    </Border>
+    <TextBlock Text="Nova ANC" FontSize="12" VerticalAlignment="Center"/>
+  </DockPanel>
+
+  <StackPanel Grid.Row="1" Margin="20,12,20,0">
+    <TextBlock Text="Noise control" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="28" FontWeight="SemiBold"/>
+    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+      <TextBlock Text="Arctis Nova Pro Wireless" Style="{StaticResource Sub}" VerticalAlignment="Center"/>
+      <Border Margin="8,0,0,0" CornerRadius="10" Padding="8,1,9,2" VerticalAlignment="Center">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="Background" Value="#EBEBEB"/>
+            <Setter Property="TextElement.Foreground" Value="#5C5C5C"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Connected}" Value="True">
+                <Setter Property="Background" Value="#DFF6DD"/>
+                <Setter Property="TextElement.Foreground" Value="#0E700E"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <TextBlock x:Name="Connection" FontSize="12" FontWeight="SemiBold"/>
+      </Border>
+    </StackPanel>
+
+    <Border Margin="0,16,0,0" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="16,12,16,14">
+      <StackPanel>
+        <TextBlock x:Name="Headline" Style="{StaticResource Sub}"/>
+        <TextBlock x:Name="Word" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="46" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Detail" Foreground="#5C5C5C"/>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Text="Mode" FontWeight="SemiBold" Margin="0,20,0,8"/>
+    <Border Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1" CornerRadius="8" Padding="0,2">
+      <StackPanel>
+        <Button x:Name="Transparency" Style="{StaticResource ModeRow}" AutomationProperties.Name="Turn on transparency mode">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Glyph}" Margin="0,0,14,0" Data="M5,4 Q-2,12 5,20 M8,7 Q4,12 8,17 M12,10 L12,14 M16,7 Q20,12 16,17 M19,4 Q26,12 19,20"/>
+            <StackPanel><TextBlock Text="Transparency"/><TextBlock Text="Hear your surroundings" Style="{StaticResource Sub}"/></StackPanel>
+          </StackPanel>
+        </Button>
+        <Button x:Name="Off" Style="{StaticResource ModeRow}" AutomationProperties.Name="Turn off noise control">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Glyph}" Margin="0,0,14,0" Data="M12,2 L12,11 M7,5 A9,9 0 1 0 17,5"/>
+            <StackPanel><TextBlock Text="Off"/><TextBlock Text="No cancellation or pass-through" Style="{StaticResource Sub}"/></StackPanel>
+          </StackPanel>
+        </Button>
+        <Button x:Name="Anc" Style="{StaticResource ModeRow}" AutomationProperties.Name="Turn on active noise cancellation">
+          <StackPanel Orientation="Horizontal">
+            <Path Style="{StaticResource Glyph}" Margin="0,0,14,0" Data="M2,10 L2,14 M7,7 L7,17 M12,3 L12,21 M17,7 L17,17 M22,10 L22,14"/>
+            <StackPanel><TextBlock Text="Active noise cancellation"/><TextBlock Text="Reduce background noise" Style="{StaticResource Sub}"/></StackPanel>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+
+  <DockPanel Grid.Row="3" Margin="20,0,20,16">
+    <Button x:Name="Refresh" DockPanel.Dock="Right" Height="32" ToolTip="Read headset status again (F5)" AutomationProperties.Name="Refresh status">
+      <Button.Template>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Face" CornerRadius="4" Background="#FBFBFB" BorderBrush="#D1D1D1" BorderThickness="1" Padding="12,0,14,0">
+            <ContentPresenter VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#F6F6F6"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#1A1A1A"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.45"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Button.Template>
+      <StackPanel Orientation="Horizontal">
+        <Path Width="13" Height="13" Stretch="Uniform" Stroke="#1A1A1A" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+              Margin="0,0,8,0" Data="M12,5 A5.7,5.7 0 1 0 12,9 M12,1 L12,5 L8,5"/>
+        <TextBlock Text="Refresh" Foreground="#1A1A1A"/>
+      </StackPanel>
+    </Button>
+    <TextBlock x:Name="Checked" FontSize="12" VerticalAlignment="Center">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock">
+          <Setter Property="Foreground" Value="#5C5C5C"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Warning}" Value="True"><Setter Property="Foreground" Value="#9D5D00"/></DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
+  </DockPanel>
+</Grid>

@@ -23,9 +23,10 @@ namespace NovaANC
         private readonly Forms.ToolStripMenuItem[] choices = new Forms.ToolStripMenuItem[3];
         private Mode? lastMode;
 
-        internal Tray(Action show, Action close, Action refresh, Action<Mode> select)
+        internal Tray(Action show, Action themes, Action close, Action refresh, Action<Mode> select)
         {
             menu.Items.Add("Open Nova ANC", null, delegate { show(); });
+            menu.Items.Add("Theme…", null, delegate { themes(); });
             menu.Items.Add(new Forms.ToolStripSeparator());
             foreach (Mode mode in Modes.Order)
             {
@@ -102,16 +103,13 @@ namespace NovaANC
         private Program()
         {
             Window window = panel.Window;
-            tray = new Tray(Show, window.Close, Refresh, Select);
-            panel.Refresh.Click += delegate { Refresh(); };
-            for (int i = 0; i < panel.Options.Length; i++)
-            {
-                Mode mode = (Mode)i;
-                panel.Options[i].Click += delegate { Select(mode); };
-            }
+            tray = new Tray(Show, ShowThemes, window.Close, Refresh, Select);
+            panel.RefreshRequested += Refresh;
+            panel.ModeRequested += Select;
             window.PreviewKeyDown += delegate(object sender, KeyEventArgs e)
             {
-                if (e.Key == Key.Escape) window.Hide();
+                // Esc leaves the theme page first, then hides the window.
+                if (e.Key == Key.Escape && !panel.CloseSettings()) window.Hide();
                 if (e.Key == Key.F5) Refresh();
             };
             window.Loaded += delegate { Refresh(); };
@@ -138,6 +136,13 @@ namespace NovaANC
             panel.Window.Show();
             panel.Window.Activate();
             Refresh();
+        }
+
+        private void ShowThemes()
+        {
+            if (closed || quitting) return;
+            Show();
+            panel.ShowSettings();
         }
 
         private void Refresh() { if (!busy) Update(null); }

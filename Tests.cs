@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -133,27 +134,55 @@ namespace NovaANC
             using (var output = File.Create("obj/" + name + ".png")) png.Save(output);
         }
 
+        private static int Selected(Skin skin)
+        {
+            return skin.Options.Count(b => AutomationProperties.GetItemStatus(b) == "Selected");
+        }
+
         private static void Interface()
         {
-            var panel = new Panel();
-            Assert(panel.Find<TextBlock>("AncLabel").Text == "ANC" &&
-                panel.Find<TextBlock>("TransparencyLabel").Text == "Transparency", "button labels");
+            Assert(Theme.Find("swiss").Id == "Swiss" && Theme.Find("nope") == Theme.All[0] &&
+                Theme.Find(null) == Theme.All[0], "theme lookup");
+            Assert(Theme.All.Select(t => t.Id).Distinct().Count() == Theme.All.Length, "theme ids unique");
+            Assert(Skin.Shape("Off", "upper prompt") == "> OFF" && Skin.Shape("Off", "dot") == "Off." &&
+                Skin.Shape("Off", null) == "Off", "text shaping");
             foreach (Mode mode in Enum.GetValues(typeof(Mode)))
-            {
-                var state = Reading.From(new Result(mode));
-                panel.Display(state, false);
-                Assert(panel.Options.All(b => b.IsEnabled == Protocol.Known(mode)), "button availability");
-                Assert(panel.Find<TextBlock>("Headline").Text == state.Caption, "headline");
-                Assert(panel.Options.Count(b => System.Windows.Automation.AutomationProperties.GetItemStatus(b)
-                    == "Selected") == (Protocol.Known(mode) ? 1 : 0), "selection");
                 using (var icon = Icons.Make(mode, 32)) Assert(icon.Width == 32, "tray icon");
-                Snapshot(panel, mode.ToString(), 1);
-                if (mode == Mode.Anc) Snapshot(panel, "Anc150", 1.5);
-                panel.Display(state, true);
-                Assert(!panel.Options.Any(b => b.IsEnabled) && !panel.Refresh.IsEnabled, "no overlap");
+            var panel = new Panel();
+            Directory.CreateDirectory("obj/themes");
+            foreach (Theme theme in Theme.All)
+            {
+                panel.Use(theme);
+                var skin = panel.Skin;
+                Assert(panel.Window.Content == skin.Root && panel.Current == theme, theme.Id + " in use");
+                foreach (Mode mode in Enum.GetValues(typeof(Mode)))
+                {
+                    var state = Reading.From(new Result(mode));
+                    panel.Display(state, false);
+                    string where = theme.Id + " " + mode + ": ";
+                    Assert(skin.Options.All(b => b.IsEnabled == Protocol.Known(mode)), where + "button availability");
+                    Assert(Selected(skin) == (Protocol.Known(mode) ? 1 : 0), where + "selection");
+                    var word = skin.Find<TextBlock>("Word");
+                    Assert(word == null || word.Text == Skin.Shape(state.Word, word.Tag), where + "word");
+                    var headline = skin.Find<TextBlock>("Headline");
+                    Assert(headline == null || headline.Text == Skin.Shape(state.Caption, headline.Tag), where + "headline");
+                    Snapshot(panel, "themes/" + theme.Id + "-" + mode, 1);
+                    panel.Display(state, true, Protocol.Known(mode) ? (Mode?)mode : null);
+                    var refresh = skin.Find<Button>("Refresh");
+                    Assert(!skin.Options.Any(b => b.IsEnabled) && (refresh == null || !refresh.IsEnabled),
+                        where + "no overlap");
+                }
+                panel.Display(Reading.From(new Result(Mode.Off, Outcome.NotConfirmed)), false);
+                Snapshot(panel, "themes/" + theme.Id + "-Warning", 1);
             }
-            panel.Display(Reading.From(new Result(Mode.Off, Outcome.NotConfirmed)), false);
-            Snapshot(panel, "Warning", 1);
+            panel.Use(Theme.All[0]);
+            panel.Display(Reading.From(new Result(Mode.Anc)), false);
+            Snapshot(panel, "Anc150", 1.5);
+            panel.ShowSettings();
+            Assert(panel.Window.Content != panel.Skin.Root, "theme page open");
+            Snapshot(panel, "Settings", 1);
+            Assert(panel.CloseSettings() && panel.Window.Content == panel.Skin.Root && !panel.CloseSettings(),
+                "theme page closes");
             panel.Window.Close();
         }
 
