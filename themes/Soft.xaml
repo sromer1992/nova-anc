@@ -104,7 +104,7 @@
     <Button x:Name="ToTray" DockPanel.Dock="Right" Style="{StaticResource Knob}" Width="44" Height="44" Margin="14,0,0,0" ToolTip="Hide to the system tray (Esc)" AutomationProperties.Name="Minimise to system tray">
       <Path Width="12" Height="12" Stretch="None" Stroke="#4A5568" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1,6 L11,6"/>
     </Button>
-    <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Knob}" Width="44" Height="44" ToolTip="Choose a theme" AutomationProperties.Name="Theme">
+    <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Knob}" Width="44" Height="44" ToolTip="Settings and themes" AutomationProperties.Name="Settings">
       <Path Width="15" Height="15" Stretch="Uniform" Stroke="#4A5568" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
             Data="M1,3 L9,3 M12,3 L15,3 M10.5,1 L10.5,5 M1,8 L4,8 M7,8 L15,8 M5.5,6 L5.5,10 M1,13 L8,13 M11,13 L15,13 M9.5,11 L9.5,15"/>
     </Button>
@@ -112,22 +112,22 @@
   </DockPanel>
 
   <StackPanel Grid.Row="1" Margin="24,12,24,0">
-    <Grid Width="220" Height="220">
+    <Grid Width="188" Height="188">
       <Ellipse Fill="#E4E9F0">
         <Ellipse.Effect><DropShadowEffect Color="#FFFFFF" Direction="135" ShadowDepth="10" BlurRadius="24"/></Ellipse.Effect>
       </Ellipse>
       <Ellipse Fill="#E4E9F0">
         <Ellipse.Effect><DropShadowEffect Color="#A3B1C6" Direction="315" ShadowDepth="10" BlurRadius="24" Opacity="0.9"/></Ellipse.Effect>
       </Ellipse>
-      <Ellipse Width="172" Height="172" Fill="{StaticResource Pressed}"/>
+      <Ellipse Width="146" Height="146" Fill="{StaticResource Pressed}"/>
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
         <TextBlock x:Name="Headline" Tag="upper" HorizontalAlignment="Center" FontSize="12" FontWeight="Bold" Foreground="#2F5BC4"/>
-        <Viewbox MaxWidth="150" Height="48" StretchDirection="DownOnly">
+        <Viewbox MaxWidth="126" Height="44" StretchDirection="DownOnly">
           <TextBlock x:Name="Word" FontSize="40" FontWeight="Bold"/>
         </Viewbox>
       </StackPanel>
     </Grid>
-    <TextBlock x:Name="Detail" Margin="0,22,0,0" HorizontalAlignment="Center" FontSize="15" Foreground="#4A5568"/>
+    <TextBlock x:Name="Detail" Margin="0,20,0,0" HorizontalAlignment="Center" FontSize="15" Foreground="#4A5568"/>
     <Border Margin="0,14,0,0" HorizontalAlignment="Center" CornerRadius="16" Padding="14,7" Background="{StaticResource Pressed}">
       <StackPanel Orientation="Horizontal" TextElement.FontSize="12" TextElement.FontWeight="Bold" TextElement.Foreground="#4A5568">
         <Ellipse Width="7" Height="7" Margin="0,1,8,0" VerticalAlignment="Center">
@@ -145,6 +145,28 @@
       </StackPanel>
     </Border>
   </StackPanel>
+
+  <Grid Grid.Row="2" Margin="30,0" VerticalAlignment="Center">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <StackPanel ToolTip="Approximate charge reported by the headset">
+      <DockPanel Margin="4,0">
+        <TextBlock x:Name="HeadsetValue" DockPanel.Dock="Right" FontSize="12" FontWeight="Bold"/>
+        <TextBlock Text="Headset" FontSize="12" FontWeight="Bold" Foreground="#4A5568"/>
+      </DockPanel>
+      <Border Height="10" Margin="0,8,0,0" CornerRadius="5" Background="{StaticResource Pressed}" Padding="2">
+        <Border x:Name="HeadsetBar" CornerRadius="3" Background="#2F5BC4"/>
+      </Border>
+    </StackPanel>
+    <StackPanel Grid.Column="2" ToolTip="A dash can mean an empty slot, a flat spare or no reading">
+      <DockPanel Margin="4,0">
+        <TextBlock x:Name="SpareValue" DockPanel.Dock="Right" FontSize="12" FontWeight="Bold"/>
+        <TextBlock Text="Spare" FontSize="12" FontWeight="Bold" Foreground="#4A5568"/>
+      </DockPanel>
+      <Border Height="10" Margin="0,8,0,0" CornerRadius="5" Background="{StaticResource Pressed}" Padding="2">
+        <Border x:Name="SpareBar" CornerRadius="3" Background="#2F5BC4"/>
+      </Border>
+    </StackPanel>
+  </Grid>
 
   <UniformGrid Grid.Row="3" Columns="3" Margin="24,0">
     <StackPanel>
@@ -167,7 +189,7 @@
     </StackPanel>
   </UniformGrid>
 
-  <DockPanel Grid.Row="4" Margin="24,24,24,22">
+  <DockPanel Grid.Row="4" Margin="24,20,24,20">
     <Button x:Name="Refresh" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Refresh" ToolTip="Read headset status again (F5)" AutomationProperties.Name="Refresh status"/>
     <TextBlock x:Name="Checked" FontSize="13" VerticalAlignment="Center">
       <TextBlock.Style>

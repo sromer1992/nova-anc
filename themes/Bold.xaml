@@ -60,9 +60,15 @@
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
     </Style>
     <Style x:Key="Mode" TargetType="Button" BasedOn="{StaticResource Block}">
-      <Setter Property="Height" Value="56"/>
+      <Setter Property="Height" Value="48"/>
       <Setter Property="FontSize" Value="17"/>
-      <Setter Property="Margin" Value="0,0,0,14"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style x:Key="Cell" TargetType="Border">
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="BorderBrush" Value="#111111"/>
+      <Setter Property="BorderThickness" Value="3"/>
+      <Setter Property="Padding" Value="10,7,10,9"/>
     </Style>
   </Grid.Resources>
   <Grid.RowDefinitions>
@@ -80,7 +86,7 @@
     <Button x:Name="ToTray" DockPanel.Dock="Right" Style="{StaticResource Square}" ToolTip="Hide to the system tray (Esc)" AutomationProperties.Name="Minimise to system tray">
       <Path Style="{StaticResource Glyph}" Width="14" Height="14" Stretch="None" StrokeThickness="3.4" Data="M0,7 L14,7"/>
     </Button>
-    <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Square}" ToolTip="Choose a theme" AutomationProperties.Name="Theme">
+    <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Square}" ToolTip="Settings and themes" AutomationProperties.Name="Settings">
       <Path Style="{StaticResource Glyph}" Width="16" Height="16" StrokeThickness="2.4"
             Data="M1,3 L9,3 M12,3 L15,3 M10.5,1 L10.5,5 M1,8 L4,8 M7,8 L15,8 M5.5,6 L5.5,10 M1,13 L8,13 M11,13 L15,13 M9.5,11 L9.5,15"/>
     </Button>
@@ -108,7 +114,7 @@
     </Border>
   </Grid>
 
-  <StackPanel Grid.Row="2" Margin="20,26,25,0">
+  <StackPanel Grid.Row="2" Margin="20,20,25,0">
     <Button x:Name="Transparency" Style="{StaticResource Mode}" AutomationProperties.Name="Turn on transparency mode">
       <DockPanel>
         <Path DockPanel.Dock="Right" Style="{StaticResource Glyph}" Data="M5,4 Q-2,12 5,20 M8,7 Q4,12 8,17 M12,10 L12,14 M16,7 Q20,12 16,17 M19,4 Q26,12 19,20"/>
@@ -128,6 +134,32 @@
       </DockPanel>
     </Button>
   </StackPanel>
+
+  <Grid Grid.Row="3" Margin="20,0,25,0" VerticalAlignment="Center">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Style="{StaticResource Cell}" ToolTip="Approximate charge reported by the headset">
+      <StackPanel>
+        <DockPanel>
+          <TextBlock x:Name="HeadsetValue" DockPanel.Dock="Right" FontFamily="{StaticResource Heavy}" FontSize="15"/>
+          <TextBlock Text="HEADSET" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Height="12" Margin="0,6,0,0" BorderBrush="#111111" BorderThickness="2" Background="#FFFFFF">
+          <Border x:Name="HeadsetBar" Background="#7CF2C4"/>
+        </Border>
+      </StackPanel>
+    </Border>
+    <Border Grid.Column="2" Style="{StaticResource Cell}" ToolTip="A dash can mean an empty slot, a flat spare or no reading">
+      <StackPanel>
+        <DockPanel>
+          <TextBlock x:Name="SpareValue" DockPanel.Dock="Right" FontFamily="{StaticResource Heavy}" FontSize="15"/>
+          <TextBlock Text="SPARE" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Height="12" Margin="0,6,0,0" BorderBrush="#111111" BorderThickness="2" Background="#FFFFFF">
+          <Border x:Name="SpareBar" Background="#FFE45C"/>
+        </Border>
+      </StackPanel>
+    </Border>
+  </Grid>
 
   <DockPanel Grid.Row="4" Margin="20,0,25,24">
     <Button x:Name="Refresh" DockPanel.Dock="Right" Style="{StaticResource Block}" Height="44" Background="#7CF2C4" FontSize="14"

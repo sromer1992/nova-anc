@@ -73,7 +73,7 @@
     <DockPanel Margin="14,0,4,0">
       <Button x:Name="Quit" DockPanel.Dock="Right" Style="{StaticResource Command}" Content="[×]" ToolTip="Quit Nova ANC" AutomationProperties.Name="Quit"/>
       <Button x:Name="ToTray" DockPanel.Dock="Right" Style="{StaticResource Command}" Content="[–]" ToolTip="Hide to the system tray (Esc)" AutomationProperties.Name="Minimise to system tray"/>
-      <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Command}" Content="[theme]" ToolTip="Choose a theme" AutomationProperties.Name="Theme"/>
+      <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Command}" Content="[setup]" ToolTip="Settings and themes" AutomationProperties.Name="Settings"/>
       <TextBlock Text="nova-anc — ttyHID0" Style="{StaticResource Dim}" FontSize="12" VerticalAlignment="Center"/>
     </DockPanel>
   </Border>
@@ -86,7 +86,7 @@
         <ColumnDefinition/>
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
-        <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+        <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
       </Grid.RowDefinitions>
       <TextBlock Text="device" Style="{StaticResource Dim}"/>
       <TextBlock Grid.Column="1" Text="Arctis Nova Pro Wireless"/>
@@ -96,6 +96,20 @@
       <TextBlock Grid.Row="2" Grid.Column="1" x:Name="Connection" Tag="lower"/>
       <TextBlock Grid.Row="3" Text="mode" Style="{StaticResource Dim}"/>
       <TextBlock Grid.Row="3" Grid.Column="1" x:Name="Headline" Tag="lower"/>
+      <TextBlock Grid.Row="4" Text="batt" Style="{StaticResource Dim}"/>
+      <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" ToolTip="Approximate charge reported by the headset">
+        <Border Width="150" Height="9" Margin="0,1,10,0" Background="#1F2A1C" VerticalAlignment="Center">
+          <Border x:Name="HeadsetBar" Background="#8FE388"/>
+        </Border>
+        <TextBlock x:Name="HeadsetValue"/>
+      </StackPanel>
+      <TextBlock Grid.Row="5" Text="spare" Style="{StaticResource Dim}"/>
+      <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" ToolTip="A dash can mean an empty slot, a flat spare or no reading">
+        <Border Width="150" Height="9" Margin="0,1,10,0" Background="#1F2A1C" VerticalAlignment="Center">
+          <Border x:Name="SpareBar" Background="#8FE388"/>
+        </Border>
+        <TextBlock x:Name="SpareValue"/>
+      </StackPanel>
     </Grid>
     <TextBlock x:Name="Word" Tag="upper prompt" Margin="0,16,0,0" FontSize="50" FontWeight="Bold" Foreground="#B5F2AF"/>
     <StackPanel Orientation="Horizontal">

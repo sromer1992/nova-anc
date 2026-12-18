@@ -116,6 +116,20 @@
         </Trigger>
       </Style.Triggers>
     </Style>
+    <!-- Battery bars: ink on the mode colour, white on the dark offline window. -->
+    <Style x:Key="Track" TargetType="Border">
+      <Setter Property="CornerRadius" Value="3"/>
+      <Setter Property="Background" Value="#24F2F4F8"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Connected}" Value="True"><Setter Property="Background" Value="#240B0C10"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="Level" TargetType="Border" BasedOn="{StaticResource Track}">
+      <Setter Property="Background" Value="#F2F4F8"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Connected}" Value="True"><Setter Property="Background" Value="#0B0C10"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
     <Style x:Key="Label" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
@@ -156,7 +170,7 @@
         <Path Data="M1,6 L11,6" Style="{StaticResource Glyph}" StrokeThickness="1.6"/>
       </Button>
       <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Chrome}" Width="36" TabIndex="5"
-              ToolTip="Choose a theme" AutomationProperties.Name="Theme">
+              ToolTip="Settings and themes" AutomationProperties.Name="Settings">
         <Path Data="M1,3 L9,3 M12,3 L15,3 M10.5,1 L10.5,5 M1,8 L4,8 M7,8 L15,8 M5.5,6 L5.5,10 M1,13 L8,13 M11,13 L15,13 M9.5,11 L9.5,15"
               Style="{StaticResource Glyph}" StrokeThickness="1.5"/>
       </Button>
@@ -196,6 +210,39 @@
       <TextBlock x:Name="Detail" Style="{StaticResource Muted}" Margin="0,6,0,0" HorizontalAlignment="Left"
                  FontSize="17" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
     </StackPanel>
+    <Border Grid.Row="2" Margin="24,0" VerticalAlignment="Center" CornerRadius="14" Padding="16,14,16,16">
+      <Border.Style>
+        <Style TargetType="Border">
+          <Setter Property="Background" Value="#14FFFFFF"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Connected}" Value="True"><Setter Property="Background" Value="#47FFFFFF"/></DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <Grid>
+        <StackPanel Width="132" HorizontalAlignment="Left" ToolTip="Approximate charge reported by the headset">
+          <DockPanel Margin="0,0,0,10">
+            <TextBlock DockPanel.Dock="Right" x:Name="HeadsetValue" FontWeight="Bold"/>
+            <TextBlock Text="Headset" FontWeight="SemiBold" FontSize="13"/>
+          </DockPanel>
+          <Grid Height="6">
+            <Border Style="{StaticResource Track}"/>
+            <Border x:Name="HeadsetBar" Style="{StaticResource Level}"/>
+          </Grid>
+        </StackPanel>
+        <Border Width="1" Style="{StaticResource Track}" CornerRadius="0"/>
+        <StackPanel Width="132" HorizontalAlignment="Right" ToolTip="A dash can mean an empty slot, a flat spare or no reading">
+          <DockPanel Margin="0,0,0,10">
+            <TextBlock DockPanel.Dock="Right" x:Name="SpareValue" FontWeight="Bold"/>
+            <TextBlock Text="Spare" FontWeight="SemiBold" FontSize="13"/>
+          </DockPanel>
+          <Grid Height="6">
+            <Border Style="{StaticResource Track}"/>
+            <Border x:Name="SpareBar" Style="{StaticResource Level}"/>
+          </Grid>
+        </StackPanel>
+      </Grid>
+    </Border>
     <Grid Grid.Row="3" Margin="24,0,24,20">
       <Grid.ColumnDefinitions>
         <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>

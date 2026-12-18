@@ -1,0 +1,36 @@
+name: Report a problem
+description: Tell us what happened when you used Nova ANC.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Leave out names, serial numbers and private information.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: Include what you expected, what you saw and how to repeat it if you can.
+    validations:
+      required: true
+  - type: dropdown
+    id: base
+    attributes:
+      label: Which base station do you have?
+      options:
+        - PC / PlayStation
+        - Xbox
+        - Other or unsure
+  - type: input
+    id: windows
+    attributes:
+      label: Windows and Nova ANC versions
+      placeholder: Windows 11, Nova ANC 1.0.1
+  - type: dropdown
+    id: gg
+    attributes:
+      label: Was SteelSeries GG or Sonar running?
+      options:
+        - "Yes"
+        - "No"
+        - Unsure

@@ -76,7 +76,7 @@
       <Button x:Name="ToTray" DockPanel.Dock="Right" Style="{StaticResource Icon}" ToolTip="Hide to the system tray (Esc)" AutomationProperties.Name="Minimise to system tray">
         <Path Width="16" Height="16" Stretch="None" Stroke="#111111" StrokeThickness="2.2" Data="M0,8 L16,8"/>
       </Button>
-      <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Icon}" ToolTip="Choose a theme" AutomationProperties.Name="Theme">
+      <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Icon}" ToolTip="Settings and themes" AutomationProperties.Name="Settings">
         <Path Width="16" Height="16" Stretch="Uniform" Stroke="#111111" StrokeThickness="1.8"
               Data="M1,3 L9,3 M12,3 L15,3 M10.5,1 L10.5,5 M1,8 L4,8 M7,8 L15,8 M5.5,6 L5.5,10 M1,13 L8,13 M11,13 L15,13 M9.5,11 L9.5,15"/>
       </Button>
@@ -118,6 +118,24 @@
     </Viewbox>
     <TextBlock x:Name="Detail" Margin="0,8,0,0" FontSize="15"/>
   </StackPanel>
+
+  <Grid Grid.Row="3" Margin="24,0" VerticalAlignment="Center">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <StackPanel ToolTip="Approximate charge reported by the headset">
+      <TextBlock Text="HEADSET" Style="{StaticResource Label}"/>
+      <TextBlock x:Name="HeadsetValue" FontSize="28" FontWeight="Bold"/>
+      <Border Height="4" Margin="0,6,0,0" Background="#DDDDDD">
+        <Border x:Name="HeadsetBar" Background="#111111"/>
+      </Border>
+    </StackPanel>
+    <StackPanel Grid.Column="2" ToolTip="A dash can mean an empty slot, a flat spare or no reading">
+      <TextBlock Text="SPARE" Style="{StaticResource Label}"/>
+      <TextBlock x:Name="SpareValue" FontSize="28" FontWeight="Bold"/>
+      <Border Height="4" Margin="0,6,0,0" Background="#DDDDDD">
+        <Border x:Name="SpareBar" Background="#111111"/>
+      </Border>
+    </StackPanel>
+  </Grid>
 
   <Border Grid.Row="4" Margin="24,0" BorderBrush="#111111" BorderThickness="0,2,0,0">
     <StackPanel>

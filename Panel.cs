@@ -1,10 +1,12 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
@@ -35,8 +37,10 @@ namespace NovaANC
         internal readonly string Caption, Word, Detail, Footer;
         internal readonly LinkState Link;
         internal readonly bool Warning;
+        internal readonly int? Headset, Spare;
 
-        private Reading(Mode mode, string caption, string word, string detail, LinkState link, string footer, bool warning)
+        private Reading(Mode mode, string caption, string word, string detail, LinkState link, string footer, bool warning,
+            int? headset = null, int? spare = null)
         {
             Mode = mode;
             Caption = caption;
@@ -45,6 +49,8 @@ namespace NovaANC
             Link = link;
             Footer = footer;
             Warning = warning;
+            Headset = headset;
+            Spare = spare;
         }
 
         internal static Reading Unavailable(string caption, string detail, LinkState link = LinkState.Unavailable)
@@ -70,18 +76,28 @@ namespace NovaANC
             bool warning = false;
             if (result.Outcome == Outcome.NotConfirmed)
             {
-                footer = "Change unconfirmed. Showing live mode.";
+                footer = "Change unconfirmed";
                 warning = true;
             }
             else if (result.Outcome == Outcome.Stale)
             {
-                footer = "Mode changed elsewhere. Select again.";
+                footer = "Mode changed. Try again.";
                 warning = true;
             }
-            return new Reading(mode, title, word, detail, LinkState.Connected, footer, warning);
+            return new Reading(mode, title, word, detail, LinkState.Connected, footer, warning, result.Headset, result.Spare);
+        }
+
+        internal static string Level(int? value) { return value.HasValue ? value + "%" : "—"; }
+
+        internal string Tip
+        {
+            get
+            {
+                return "Nova ANC · " + Caption + (Protocol.Known(Mode) ?
+                    "\nHeadset " + Level(Headset) + " · Spare " + Level(Spare) : "");
+            }
         }
     }
-
 
     // What a theme's bindings can read: {Binding Mode} is Anc, Off, Transparency or Unknown.
     public sealed class SkinState
@@ -127,38 +143,10 @@ namespace NovaANC
         }
     }
 
-    // The theme choice is the only thing the app saves.
-    internal static class Settings
-    {
-        private static string FilePath()
-        {
-            return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "NovaANC", "theme.txt");
-        }
-
-        internal static string LoadTheme()
-        {
-            try { return File.ReadAllText(FilePath()).Trim(); }
-            catch (IOException) { return null; }
-            catch (UnauthorizedAccessException) { return null; }
-        }
-
-        internal static void SaveTheme(string id)
-        {
-            try
-            {
-                string path = FilePath();
-                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-                File.WriteAllText(path, id);
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-        }
-    }
-
     // One loaded theme. Themes find their parts by name:
-    // Off, Transparency and Anc buttons (required); Word, Headline, Detail, Connection and
-    // Checked text; Refresh, Settings, ToTray, Quit and Next buttons; Backdrop and Reveal
+    // Off, Transparency and Anc buttons (required); Word, Headline, Detail, Connection,
+    // Checked, HeadsetValue and SpareValue text; HeadsetBar and SpareBar, which are scaled to
+    // the charge; Refresh, Settings, ToTray, Quit and Next buttons; Backdrop and Reveal
     // borders for the colour reveal. Everything but the mode buttons is optional.
     internal sealed class Skin
     {
@@ -202,6 +190,27 @@ namespace NovaANC
 
         internal void SetWord(string word) { SetText("Word", word); }
 
+        // A bar is as wide as the charge's share of the element it sits in, from the left.
+        private void Fill(string name, int? percent)
+        {
+            var bar = Find<FrameworkElement>(name);
+            var track = bar == null ? null : bar.Parent as FrameworkElement;
+            if (track == null) return;
+            bar.HorizontalAlignment = HorizontalAlignment.Left;
+            bar.SetBinding(FrameworkElement.WidthProperty, new Binding("ActualWidth")
+            {
+                Source = track, Converter = new Share(Math.Max(0, Math.Min(100, percent ?? 0)) / 100.0)
+            });
+        }
+
+        private sealed class Share : IValueConverter
+        {
+            private readonly double part;
+            internal Share(double part) { this.part = part; }
+            public object Convert(object value, Type type, object parameter, CultureInfo culture) { return (double)value * part; }
+            public object ConvertBack(object value, Type type, object parameter, CultureInfo culture) { throw new NotSupportedException(); }
+        }
+
         // Everything but the big word, which Panel animates.
         internal void Apply(Reading state, bool changing, Mode? target)
         {
@@ -215,7 +224,11 @@ namespace NovaANC
             SetText("Headline", state.Caption);
             SetText("Detail", state.Detail);
             SetText("Connection", state.Link.ToString());
-            SetText("Checked", changing ? "Sending to the base station…" : state.Footer);
+            SetText("Checked", changing ? "Checking new mode…" : state.Footer);
+            SetText("HeadsetValue", Reading.Level(state.Headset));
+            SetText("SpareValue", Reading.Level(state.Spare));
+            Fill("HeadsetBar", state.Headset);
+            Fill("SpareBar", state.Spare);
             for (int i = 0; i < Options.Length; i++)
             {
                 bool selected = state.Mode == (Mode)i;
@@ -237,10 +250,13 @@ namespace NovaANC
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
         internal readonly Window Window;
-        internal event Action RefreshRequested;
+        internal event Action RefreshRequested, SettingsRequested;
         internal event Action<Mode> ModeRequested;
+        internal event Action<Theme> ThemeChosen;
         internal Skin Skin { get; private set; }
-        private FrameworkElement picker;
+        // A page shown in place of the controls (settings or the theme picker), or null.
+        internal FrameworkElement Page { get; private set; }
+        private FrameworkElement picker, pickerReturn;
         private TranslateTransform wordShift;
         private Reading lastState;
         private bool lastChanging;
@@ -248,7 +264,7 @@ namespace NovaANC
         private string shownWord;
         private int revealToken, wordToken;
 
-        internal Panel()
+        internal Panel(Theme theme = null)
         {
             Window = new Window
             {
@@ -270,7 +286,7 @@ namespace NovaANC
                 catch (DllNotFoundException) { }
                 catch (EntryPointNotFoundException) { }
             };
-            Use(Theme.Find(Settings.LoadTheme()));
+            Use(theme ?? Theme.All[0]);
         }
 
         internal Theme Current { get { return Skin.Theme; } }
@@ -283,8 +299,7 @@ namespace NovaANC
             wordShift = new TranslateTransform();
             var word = skin.Find<TextBlock>("Word");
             if (word != null) word.RenderTransform = wordShift;
-            picker = null;
-            Window.Content = skin.Root;
+            Window.Content = Page ?? skin.Root;
             lastMode = null;
             shownWord = null;
             ++revealToken;
@@ -300,7 +315,7 @@ namespace NovaANC
             };
             On(skin, "Quit", delegate { Window.Close(); });
             On(skin, "ToTray", delegate { Window.Hide(); });
-            On(skin, "Settings", delegate { ShowSettings(); });
+            On(skin, "Settings", delegate { if (SettingsRequested != null) SettingsRequested(); });
             On(skin, "Refresh", delegate { if (RefreshRequested != null) RefreshRequested(); });
             On(skin, "Next", delegate
             {
@@ -325,10 +340,18 @@ namespace NovaANC
             if (ModeRequested != null) ModeRequested(mode);
         }
 
-        // The theme picker: a live preview of every theme in the current state.
-        internal void ShowSettings()
+        internal void ShowPage(FrameworkElement page)
         {
-            var page = Theme.Load("Settings.xaml");
+            Page = page;
+            Window.Content = page ?? Skin.Root;
+        }
+
+        // The theme picker: a live preview of every theme in the current state.
+        // It goes back to the page it was opened from.
+        internal void ShowThemes()
+        {
+            if (picker != null && Page == picker) return;
+            var page = Theme.Load("Themes.xaml");
             var tiles = (WrapPanel)page.FindName("Tiles");
             var tileStyle = (Style)page.FindResource("Tile");
             foreach (Theme theme in Theme.All)
@@ -360,26 +383,31 @@ namespace NovaANC
                 Theme chosen = theme;
                 tile.Click += delegate
                 {
-                    Settings.SaveTheme(chosen.Id);
                     Use(chosen);
+                    if (ThemeChosen != null) ThemeChosen(chosen);
+                    CloseThemes();
                 };
                 tiles.Children.Add(tile);
             }
             var back = page.FindName("Back") as Button;
-            if (back != null) back.Click += delegate { CloseSettings(); };
+            if (back != null) back.Click += delegate { CloseThemes(); };
             page.MouseLeftButtonDown += delegate
             {
                 if (Mouse.LeftButton == MouseButtonState.Pressed) Window.DragMove();
             };
+            pickerReturn = Page;
             picker = page;
-            Window.Content = page;
+            ShowPage(page);
+            var first = tiles.Children.Count > 0 ? tiles.Children[0] as UIElement : null;
+            if (first != null) first.Focus();
         }
 
-        internal bool CloseSettings()
+        internal bool CloseThemes()
         {
-            if (picker == null) return false;
+            if (picker == null || Page != picker) return false;
             picker = null;
-            Window.Content = Skin.Root;
+            ShowPage(pickerReturn);
+            pickerReturn = null;
             return true;
         }
 
@@ -492,7 +520,7 @@ namespace NovaANC
             lastTarget = target;
             Skin skin = Skin;
             bool motion = SystemParameters.ClientAreaAnimation;
-            bool animate = motion && Window.IsVisible && picker == null && lastMode.HasValue;
+            bool animate = motion && Window.IsVisible && Page == null && lastMode.HasValue;
             int direction = 1;
             if (lastMode.HasValue && Protocol.Known(lastMode.Value) && Protocol.Known(state.Mode))
                 direction = Modes.Slot(state.Mode) >= Modes.Slot(lastMode.Value) ? 1 : -1;

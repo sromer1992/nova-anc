@@ -1,72 +1,44 @@
 # Nova ANC
 
-A small Windows tray app that switches the **SteelSeries Arctis Nova Pro Wireless** between ANC, Transparency and Off, without opening SteelSeries GG.
+See whether noise cancelling is on, switch modes and check both batteries on your **SteelSeries Arctis Nova Pro Wireless**. SteelSeries GG and Sonar can stay open.
 
-One portable EXE: no installer, account, admin rights or network. The only thing it saves is your theme.
+## [↓ Download Nova ANC for Windows](https://github.com/sromer1992/nova-anc/releases/latest/download/NovaANC.exe)
 
-> Unofficial. Not affiliated with or endorsed by SteelSeries.
+**Windows 10 or 11** · [Release notes](https://github.com/sromer1992/nova-anc/releases/latest)
+
+Connect the **PC/PlayStation base station** to your PC by USB, turn on the headset and open **NovaANC.exe**. There’s nothing to install. Bluetooth alone won’t work.
 
 <p align="center">
-  <img src="docs/anc.png" width="200" alt="ANC on">
-  <img src="docs/transparency.png" width="200" alt="Transparency">
-  <img src="docs/off.png" width="200" alt="Off">
-  <img src="docs/offline.png" width="200" alt="Headset offline">
+  <img src="docs/demo.gif" width="300" alt="Nova ANC switches from Quiet to Aware, then Off and back to Quiet as the pointer clicks each mode.">
 </p>
 
-## Requirements
+## Pick a mode
 
-- Windows 10 or 11 with .NET Framework 4.8
-- Nova Pro Wireless base station connected by **USB** (PC/PlayStation base, USB ID `1038:12E0`)
-- Headset turned on and linked to the base (Bluetooth alone isn't enough)
+| Choose | The window shows | What you hear |
+| --- | --- | --- |
+| **ANC** | Quiet | Less background noise |
+| **Transparency** | Aware | More of the room around you |
+| **Off** | Off | Both effects are off |
 
-## Build
+Press **Esc** to hide the window. Hover over the icon near the Windows clock to check the mode and batteries, right-click to change modes, or left-click to bring the window back.
 
-No SDK needed: the build uses the C# compiler that ships with Windows. In PowerShell, from the repo folder:
+## Make it yours
 
-```powershell
-.\build.ps1 -Test
-```
+Open **Settings** to change how the window looks. There are 11 themes, from the original Nova to Material, Fluent, Mac, Hi-fi, Terminal and Dot matrix, each with a live preview. **Theme…** in the tray menu opens the same picker.
 
-This runs the offline tests and writes `out\NovaANC.exe`, which you can move anywhere. Close the app first if it's running. The tests also render every theme in every state to `obj\themes\`, so you can check them by eye.
+Settings also lets you choose a keyboard shortcut for ANC, get a notification when the mode changes or start Nova ANC in the tray when you sign in. All three are off by default.
 
-## Usage
+The battery levels are estimates. A dash means there’s no reliable reading.
 
-- Click **Transparency**, **Off** or **ANC**. The window and tray icon take the colour of the mode the base reports back.
-- Left-click the tray icon to open the window, right-click it to switch modes from a menu.
-- **Esc** hides to the tray, **F5** refreshes, **×** quits. The headset stays in its current mode.
+Nova ANC leaves your microphone, volume, ChatMix and Sonar settings alone.
 
-It only changes noise control. ChatMix, EQ, Sonar and other audio settings are untouched, and GG can keep running alongside it.
+<details>
+<summary>Headset showing as offline?</summary>
 
-## Themes
+Make sure the headset is linked to the base station and the base is connected to this PC by USB. Click **Refresh** or press **F5**. The app also checks automatically.
 
-The window comes in 11 looks: Nova (the default), Material, Fluent, Mac, Control tiles, Soft UI, Neo-brutalist, Hi-fi, Terminal, Swiss and Dot matrix. Open the theme page with the settings button in the window's top corner, or **Theme…** in the tray menu. It shows a live preview of each one; click a preview to switch. **Esc** or the back arrow returns to the controls.
+</details>
 
-Your choice is saved in `%LOCALAPPDATA%\NovaANC\theme.txt`. Delete that file to go back to Nova.
+[Report a problem](https://github.com/sromer1992/nova-anc/issues/new?template=bug.yml) · [Technical guide](docs/technical.md) · [MIT licence](LICENSE)
 
-## How it works
-
-The app talks to the base's HID interface (interface 4, usage page `FFC0`) using shared handles.
-
-- **Read:** sends `06 B0` and reads the mode from byte 10 of the reply, after checking that the headset is actually linked (bytes 14 and 15).
-- **Switch:** re-reads the mode, sends one `06 BD <mode>` command, then reads back until the base confirms. If the mode changed on the headset in the meantime, nothing is sent.
-- **Never:** saves to flash, writes profiles, or touches the network or registry. All device writes are in `Device.cs`; the only file it writes is `theme.txt`.
-
-Protocol references: [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager/blob/main/src/arctis_sound_manager/devices/nova_pro_wireless.yaml) and [arctis-manager-linux](https://github.com/DGBooth/arctis-manager-linux#protocol-reference). Other models and firmware may behave differently.
-
-## Source
-
-| File | Purpose |
-| --- | --- |
-| `Protocol.cs` | Report framing, parsing, switch-and-confirm logic |
-| `Device.cs` | Finding the base and USB I/O |
-| `Program.cs` | Start-up, polling, tray icon |
-| `Panel.cs` | Window, theme loading, theme page and animations |
-| `themes/` | One XAML file per theme |
-| `Settings.xaml` | The theme page |
-| `Icons.cs`, `MakeIcon.cs` | Tray and app icons |
-| `Tests.cs` | Offline tests against simulated replies |
-| `tools/` | Hardware diagnostics, not part of the app |
-
-## Licence
-
-[MIT](LICENSE). SteelSeries and Arctis are trademarks of SteelSeries ApS.
+Nova ANC is an independent project and is not affiliated with SteelSeries.

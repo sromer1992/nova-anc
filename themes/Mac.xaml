@@ -81,7 +81,7 @@
     </Button>
     <Ellipse Width="12" Height="12" Margin="5,0" Fill="#D1D1D4"/>
   </StackPanel>
-  <Button x:Name="Settings" HorizontalAlignment="Right" Margin="0,0,10,0" Width="32" Height="28" ToolTip="Choose a theme" AutomationProperties.Name="Theme">
+  <Button x:Name="Settings" HorizontalAlignment="Right" Margin="0,0,10,0" Width="32" Height="28" ToolTip="Settings and themes" AutomationProperties.Name="Settings">
     <Button.Template>
       <ControlTemplate TargetType="Button">
         <Border x:Name="Face" CornerRadius="6" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
@@ -170,6 +170,22 @@
             </Ellipse.Style>
           </Ellipse>
           <TextBlock Text="Arctis Nova Pro Wireless" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Height="1" Background="#E3E3E6"/>
+        <DockPanel Height="40" Margin="14,0" ToolTip="Approximate charge reported by the headset">
+          <TextBlock x:Name="HeadsetValue" DockPanel.Dock="Right" Width="38" TextAlignment="Right" VerticalAlignment="Center" Foreground="#6E6E73"/>
+          <Border DockPanel.Dock="Right" Width="56" Height="6" CornerRadius="3" Background="#E3E3E6" VerticalAlignment="Center">
+            <Border x:Name="HeadsetBar" CornerRadius="3" Background="#28A745"/>
+          </Border>
+          <TextBlock Text="Headset battery" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Height="1" Background="#E3E3E6"/>
+        <DockPanel Height="40" Margin="14,0" ToolTip="A dash can mean an empty slot, a flat spare or no reading">
+          <TextBlock x:Name="SpareValue" DockPanel.Dock="Right" Width="38" TextAlignment="Right" VerticalAlignment="Center" Foreground="#6E6E73"/>
+          <Border DockPanel.Dock="Right" Width="56" Height="6" CornerRadius="3" Background="#E3E3E6" VerticalAlignment="Center">
+            <Border x:Name="SpareBar" CornerRadius="3" Background="#28A745"/>
+          </Border>
+          <TextBlock Text="Spare battery" VerticalAlignment="Center"/>
         </DockPanel>
         <Border Height="1" Background="#E3E3E6"/>
         <TextBlock x:Name="Checked" Margin="14,0" Height="40" Padding="0,11,0,0">

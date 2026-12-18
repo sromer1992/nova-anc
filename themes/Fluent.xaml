@@ -107,7 +107,7 @@
     <Button x:Name="ToTray" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Hide to the system tray (Esc)" AutomationProperties.Name="Minimise to system tray">
       <Path Style="{StaticResource Glyph}" Width="10" Height="10" Stretch="None" StrokeThickness="1" Data="M0,5 L10,5"/>
     </Button>
-    <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Choose a theme" AutomationProperties.Name="Theme">
+    <Button x:Name="Settings" DockPanel.Dock="Right" Style="{StaticResource Caption}" ToolTip="Settings and themes" AutomationProperties.Name="Settings">
       <Path Style="{StaticResource Glyph}" Width="13" Height="13" StrokeThickness="1.2" Data="M1,3 L9,3 M12,3 L15,3 M10.5,1 L10.5,5 M1,8 L4,8 M7,8 L15,8 M5.5,6 L5.5,10 M1,13 L8,13 M11,13 L15,13 M9.5,11 L9.5,15"/>
     </Button>
     <Border Width="16" Height="16" Margin="14,0,10,0" CornerRadius="4" Background="#005FB8">
@@ -170,6 +170,31 @@
       </StackPanel>
     </Border>
   </StackPanel>
+
+  <Border Grid.Row="2" Margin="20,0" VerticalAlignment="Center" Background="#FFFFFF" BorderBrush="#E5E5E5" BorderThickness="1"
+          CornerRadius="8" Padding="16,10,16,13">
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel ToolTip="Approximate charge reported by the headset">
+        <DockPanel>
+          <TextBlock x:Name="HeadsetValue" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+          <TextBlock Text="Headset" Style="{StaticResource Sub}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Height="4" Margin="0,7,0,0" CornerRadius="2" Background="#E5E5E5">
+          <Border x:Name="HeadsetBar" CornerRadius="2" Background="#005FB8"/>
+        </Border>
+      </StackPanel>
+      <StackPanel Grid.Column="2" ToolTip="A dash can mean an empty slot, a flat spare or no reading">
+        <DockPanel>
+          <TextBlock x:Name="SpareValue" DockPanel.Dock="Right" FontWeight="SemiBold"/>
+          <TextBlock Text="Spare battery" Style="{StaticResource Sub}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Height="4" Margin="0,7,0,0" CornerRadius="2" Background="#E5E5E5">
+          <Border x:Name="SpareBar" CornerRadius="2" Background="#005FB8"/>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </Border>
 
   <DockPanel Grid.Row="3" Margin="20,0,20,16">
     <Button x:Name="Refresh" DockPanel.Dock="Right" Height="32" ToolTip="Read headset status again (F5)" AutomationProperties.Name="Refresh status">
